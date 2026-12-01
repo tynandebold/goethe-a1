@@ -178,7 +178,7 @@
               window.A1.tts.speak(kind === "m" ? "Hallo, ich bin die zweite Stimme." : "Hallo, ich bin die Hauptstimme.", { voice: kind });
             },
           },
-          window.A1.tts.listVoices().map((v) => h("option", { value: v.name, selected: (window.A1.tts.voiceFor(kind) || {}).name === v.name }, `${v.name} (${v.lang})`))
+          window.A1.tts.listVoices().map((v) => h("option", { value: v.name, selected: (window.A1.tts.voiceFor(kind) || {}).name === v.name }, `${v.name}${v.localService ? "" : " · online"}${window.A1.tts.isRobotic(v) ? " · robotic" : ""}`))
         )
       );
 
@@ -195,7 +195,13 @@
         return;
       }
 
-      add(clear(voiceBox), voiceSelect("voice-main", "German voice (main)", "voice", "f"), voiceSelect("voice-second", "German voice (second speaker in dialogues)", "voiceM", "m"));
+      const hasMale = window.A1.tts.listVoices().some((v) => /^(Markus|Yannick|Conrad|Viktor|Martin|Hans|Stefan)\b/.test(v.name));
+
+      add(clear(voiceBox),
+        voiceSelect("voice-main", "German voice (main)", "voice", "f"),
+        voiceSelect("voice-second", "German voice (second speaker in dialogues)", "voiceM", "m"),
+        hasMale ? null : h("p", { class: "small muted", style: { gridColumn: "1 / -1" } }, "For a natural male second voice on a Mac: System Settings › Accessibility › Read & Speak (or Spoken Content) › System voice › Manage Voices › German › download Markus or Yannick. Reload this page and it is used automatically.")
+      );
     };
 
     window.A1.tts.ensureVoices().then(renderVoices);

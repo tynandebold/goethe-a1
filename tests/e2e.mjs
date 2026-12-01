@@ -868,6 +868,16 @@ await test("real voice", async () => {
     check(`real Chrome run ${run}: first word (clicked right after load) uses a German voice`, used.length > 0 && used[0].voice && /^de/.test(used[0].lang), JSON.stringify(used[0]));
   }
 
+  const picked = await rp.evaluate(async () => {
+    await window.A1.tts.ensureVoices();
+
+    const f = window.A1.tts.voiceFor("f");
+    const m = window.A1.tts.voiceFor("m");
+
+    return { f: f && f.name, m: m && m.name, mRobotic: m ? window.A1.tts.isRobotic(m) : true, fRobotic: f ? window.A1.tts.isRobotic(f) : true };
+  });
+
+  check("real Chrome: neither dialogue voice is a robotic novelty voice", !picked.fRobotic && !picked.mRobotic, JSON.stringify(picked));
   await rp.goto(FILE + "#pruefung");
   await rp.waitForTimeout(800);
   check("voice picker lists German voices", (await rp.locator("#voice-main option").count()) > 0);

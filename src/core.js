@@ -229,9 +229,16 @@
     let voices = [];
     let token = 0;
 
-    // Google Deutsch (Chrome, online) sounds most natural; then newer macOS German voices; Anna last.
-    const preferred = ["Google Deutsch", "Sandy", "Shelley", "Flo", "Petra", "Helena", "Katja", "Marlene", "Vicki", "Anna"];
-    const preferredMale = ["Markus", "Yannick", "Conrad", "Reed", "Eddy", "Hans", "Stefan", "Viktor", "Martin", "Rocko"];
+    // Natural-sounding voices, best first. Google Deutsch (Chrome, online) is the most natural.
+    const preferred = ["Google Deutsch", "Petra", "Helena", "Katja", "Marlene", "Vicki", "Anna"];
+    const preferredMale = ["Markus", "Yannick", "Conrad", "Viktor", "Martin", "Hans", "Stefan"];
+    // Apple's novelty/Eloquence voices sound robotic: never pick them automatically.
+    const ROBOTIC = ["Eddy", "Flo", "Grandma", "Grandpa", "Reed", "Rocko", "Sandy", "Shelley"];
+
+    function isRobotic(v) {
+      return ROBOTIC.some((name) => v.name === name || v.name.startsWith(name + " ("));
+    }
+
     let remoteFailed = false;
 
     function supported() {
@@ -275,9 +282,14 @@
       return name ? voices.find((v) => v.name === name) || null : null;
     }
 
-    function findByNames(names) {
+
+    function natural() {
+      return voices.filter((v) => !isRobotic(v));
+    }
+
+    function findIn(list, names) {
       for (const name of names) {
-        const found = voices.find((v) => v.name.includes(name));
+        const found = list.find((v) => v.name === name || v.name.startsWith(name + " "));
 
         if (found) return found;
       }
@@ -285,28 +297,34 @@
       return null;
     }
 
+    function mainVoice() {
+      return byName(state.settings.voice) || findIn(natural(), preferred) || natural()[0] || voices[0] || null;
+    }
+
+    // Second speaker in dialogues: a real male voice if installed, else another natural voice, pitched lower.
+    function secondVoice() {
+      const chosen = byName(state.settings.voiceM);
+
+      if (chosen) return { voice: chosen, pitch: 1 };
+
+      const male = findIn(natural(), preferredMale);
+
+      if (male) return { voice: male, pitch: 1 };
+
+      const main = mainVoice();
+      const other = findIn(natural().filter((v) => v !== main), preferred) || natural().find((v) => v !== main);
+
+      return other ? { voice: other, pitch: 0.85 } : { voice: main, pitch: 0.75 };
+    }
+
     function voiceFor(kind) {
       if (voices.length === 0) return null;
 
-      if (kind === "m") {
-        const chosenM = byName(state.settings.voiceM);
-
-        if (chosenM) return chosenM;
-
-        const male = findByNames(preferredMale);
-
-        if (male) return male;
-
-        const other = voices.find((v) => v !== voiceFor("f"));
-
-        return other || voices[0];
-      }
-
-      return byName(state.settings.voice) || findByNames(preferred) || voices.find((v) => v.lang === "de-DE") || voices[0];
+      return kind === "m" ? secondVoice().voice : mainVoice();
     }
 
-    function hasDistinctMale() {
-      return voiceFor("m") && voiceFor("m") !== voiceFor("f");
+    function pitchFor(kind) {
+      return kind === "m" && voices.length ? secondVoice().pitch : 1;
     }
 
     function speakOne(text, opts, myToken) {
@@ -325,7 +343,7 @@
         if (voice) u.voice = voice;
 
         u.rate = opts.rate || state.settings.rate || 0.9;
-        u.pitch = opts.voice === "m" && !hasDistinctMale() ? 0.7 : 1;
+        u.pitch = pitchFor(opts.voice || "f");
 
         // Safari sometimes never fires onend; fall back to a length-based timeout.
         const fallback = setTimeout(resolve, 1500 + text.length * 120);
@@ -393,7 +411,7 @@
       if (supported()) window.speechSynthesis.cancel();
     }
 
-    return { supported, speak, speakLines, stop, voiceFor, ensureVoices, listVoices: () => voices.slice(), hasVoices: () => voices.length > 0 };
+    return { supported, speak, speakLines, stop, voiceFor, ensureVoices, isRobotic, listVoices: () => voices.slice().sort((a, b) => isRobotic(a) - isRobotic(b)), hasVoices: () => voices.length > 0 };
   })();
 
   // Small speaker button.
