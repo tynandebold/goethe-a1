@@ -72,7 +72,8 @@ await ctx.addInitScript(() => {
 const page = await ctx.newPage();
 
 page.on("pageerror", (e) => errors.push(e.message));
-page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
+page.on("response", (r) => r.status() >= 400 && errors.push(`HTTP ${r.status()} ${r.url()}`));
 
 const nav = async (hash) => {
   await page.goto(FILE + "#heute");
