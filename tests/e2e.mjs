@@ -89,6 +89,16 @@ await page.goto(FILE);
 await page.evaluate(() => localStorage.clear());
 await page.reload();
 
+await test("document structure", async () => {
+  const r = await page.evaluate(() => ({
+    head: ["title", 'link[rel="icon"]', 'link[rel="stylesheet"]', "style", 'meta[name="viewport"]', 'meta[name="description"]'].every((sel) => document.head.querySelector(sel)),
+    bodyStray: [...document.body.children].filter((el) => ["TITLE", "META", "LINK", "STYLE"].includes(el.tagName)).length,
+  }));
+
+  check("title, icon, fonts, styles and meta are in <head>", r.head);
+  check("no head-only tags inside <body>", r.bodyStray === 0, r.bodyStray);
+});
+
 // ---------- Navigation ----------
 await test("tabs", async () => {
   for (const tab of ["heute", "wortschatz", "grammatik", "hoeren", "lesen", "schreiben", "sprechen", "zahlen", "probe", "pruefung"]) {

@@ -21,7 +21,30 @@ const boot = `window.A1.load();\nwindow.A1.tts.ensureVoices();\nwindow.addEventL
 const js = scripts.map((f) => `// ---- ${f}\n${read(f)}`).join("\n").concat("\n", boot).replace(/<\/script/gi, "<\\/script");
 const body = read("template.html").replace("/*CSS*/", () => read("styles.css")).replace("/*JS*/", () => js);
 
+// Everything before <header> is head content (title, icon, fonts, styles); the rest is body.
+const split = body.indexOf("<header");
+const headPart = body
+  .slice(0, split)
+  .replace(/<meta name="claude:viewport-fit-sides"[^>]*>\n?/, "")
+  .trim();
+const bodyPart = body.slice(split).trim();
+const page = [
+  "<!doctype html>",
+  '<html lang="de">',
+  "<head>",
+  '<meta charset="utf-8">',
+  '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+  '<meta name="description" content="Study app for the Goethe-Zertifikat A1: Start Deutsch 1.">',
+  headPart,
+  "</head>",
+  "<body>",
+  bodyPart,
+  "</body>",
+  "</html>",
+  "",
+].join("\n");
+
 mkdirSync(new URL("./dist/", import.meta.url), { recursive: true });
 writeFileSync(new URL("./dist/artifact.html", import.meta.url), body);
-writeFileSync(new URL("./dist/index.html", import.meta.url), `<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n</head>\n<body>\n${body}\n</body>\n</html>\n`);
-console.log(`built ${(body.length / 1024).toFixed(0)} KB`);
+writeFileSync(new URL("./dist/index.html", import.meta.url), page);
+console.log(`built ${(page.length / 1024).toFixed(0)} KB`);
