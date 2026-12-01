@@ -391,6 +391,8 @@ await test("zahlen generators", async () => {
         const it = mode.gen();
 
         if (!it.say || !it.answers || it.answers.length === 0) problems.push(`${key} empty`);
+
+        if (/null Cent|kostet null/.test(it.say)) problems.push(`${key}: ${it.say}`);
       }
     }
 

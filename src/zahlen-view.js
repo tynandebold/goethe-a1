@@ -139,7 +139,8 @@
       prompt: "Type the price you hear, like 3,50.",
       gen() {
         const euros = pick([0, 1, 2, 3, 4, 5, 7, 9, 12, 15, 19, 24, 39, 49, 89, 120]);
-        const cents = pick([0, 0, 10, 20, 50, 80, 95, 99, 49, 75]);
+        // A price of 0 euros needs cents, or the drill would say "null Cent".
+        const cents = euros === 0 ? pick([10, 20, 50, 80, 95, 99, 49, 75]) : pick([0, 0, 10, 20, 50, 80, 95, 99, 49, 75]);
         let say;
 
         if (euros === 0) {
