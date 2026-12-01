@@ -3023,8 +3023,8 @@ window.A1_EXAM_SS = {
     let voices = [];
     let token = 0;
 
-    // Natural-sounding voices, best first. Google Deutsch (Chrome, online) is the most natural.
-    const preferred = ["Google Deutsch", "Petra", "Helena", "Katja", "Marlene", "Vicki", "Anna"];
+    // Natural-sounding German voices. Ranked by quality() first, then by this order.
+    const preferred = ["Anna", "Petra", "Helena", "Katja", "Marlene", "Vicki", "Google Deutsch"];
     const preferredMale = ["Markus", "Yannick", "Conrad", "Viktor", "Martin", "Hans", "Stefan"];
     // Apple's novelty/Eloquence voices sound robotic: never pick them automatically.
     const ROBOTIC = ["Eddy", "Flo", "Grandma", "Grandpa", "Reed", "Rocko", "Sandy", "Shelley"];
@@ -3081,18 +3081,26 @@ window.A1_EXAM_SS = {
       return voices.filter((v) => !isRobotic(v));
     }
 
-    function findIn(list, names) {
-      for (const name of names) {
-        const found = list.find((v) => v.name === name || v.name.startsWith(name + " "));
 
-        if (found) return found;
-      }
+    // Quality rank: Apple Premium > Enhanced > Google Deutsch (online) > standard voices.
+    function quality(v) {
+      if (/\(Premium\)/.test(v.name)) return 4;
 
-      return null;
+      if (/\(Enhanced\)/.test(v.name)) return 3;
+
+      if (v.name === "Google Deutsch") return 2;
+
+      return 1;
+    }
+
+    function best(list, names) {
+      const matching = list.filter((v) => names.some((n) => v.name === n || v.name.startsWith(n + " ")));
+
+      return matching.sort((a, b) => quality(b) - quality(a) || names.findIndex((n) => a.name.startsWith(n)) - names.findIndex((n) => b.name.startsWith(n)))[0] || null;
     }
 
     function mainVoice() {
-      return byName(state.settings.voice) || findIn(natural(), preferred) || natural()[0] || voices[0] || null;
+      return byName(state.settings.voice) || best(natural(), preferred) || natural()[0] || voices[0] || null;
     }
 
     // Second speaker in dialogues: a real male voice if installed, else another natural voice, pitched lower.
@@ -3101,12 +3109,12 @@ window.A1_EXAM_SS = {
 
       if (chosen) return { voice: chosen, pitch: 1 };
 
-      const male = findIn(natural(), preferredMale);
+      const male = best(natural(), preferredMale);
 
       if (male) return { voice: male, pitch: 1 };
 
       const main = mainVoice();
-      const other = findIn(natural().filter((v) => v !== main), preferred) || natural().find((v) => v !== main);
+      const other = best(natural().filter((v) => v !== main), preferred) || natural().find((v) => v !== main);
 
       return other ? { voice: other, pitch: 0.85 } : { voice: main, pitch: 0.75 };
     }
