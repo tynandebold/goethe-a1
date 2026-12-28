@@ -542,7 +542,7 @@ await test("lesen practice", async () => {
       if (teil === 1) {
         const it = d.find((x) => txt.includes(x.statements[0].s));
 
-        return it.statements.map((s) => (s.answer ? 0 : 1));
+        return it.statements.slice().sort((a,b)=>txt.indexOf(a.s)-txt.indexOf(b.s)).map((s) => (s.answer ? 0 : 1));
       }
 
       if (teil === 2) {
@@ -772,19 +772,22 @@ await test("mock exam perfect run", async () => {
 await test("heute", async () => {
   await nav("heute");
   check("readiness uses mock score 100", (await text(".readout")).startsWith("100"));
-  check("vocab and grammar ticked", (await page.locator(".plan li.done").count()) >= 3, await page.locator(".plan li.done").count());
-
-  const buttons = await page.locator(".plan li button").all();
-  const targets = [];
-
-  for (let i = 0; i < buttons.length; i++) {
-    await nav("heute");
-    await page.locator(".plan li button").nth(i).click();
-    await page.waitForTimeout(80);
-    targets.push(await page.locator(".tabs a[aria-current=page]").getAttribute("href"));
+  check("extras keep grammar, numbers and mock progress", (await page.locator(".extras li.done").count()) >= 2);
+  check("practice does not tick daily timers", (await page.locator(".routine li.done").count())===0);
+  const names=["Wortschatz","Hören","Lesen","Schreiben","Sprechen"];
+  for (const [i,name] of names.entries()){
+    await page.locator(".routine li button").nth(i).click();
+    await page.locator(".daily-clock").waitFor();
+    check("daily block "+name, await text("main h1")===name);
+    await page.click("text=Back to Heute");
   }
-
-  check("plan buttons go to wortschatz, grammatik, a skill, zahlen, probe", targets[0] === "#wortschatz" && targets[1] === "#grammatik" && ["#hoeren", "#lesen", "#schreiben", "#sprechen"].includes(targets[2]) && targets[3] === "#zahlen" && targets[4] === "#probe", targets.join(","));
+  for(const [i,target] of ["probe","grammatik","zahlen"].entries()){
+    await page.locator(".extras li button").nth(i).click();
+    await page.waitForURL("**#"+target);
+    await page.locator('.tabs a[aria-current=page][href="#'+target+'"]').waitFor();
+    check("extra opens "+target,await page.locator(".tabs a[aria-current=page]").getAttribute("href")==="#"+target);
+    await nav("heute");
+  }
 });
 
 // ---------- Prüfung: settings and backup ----------

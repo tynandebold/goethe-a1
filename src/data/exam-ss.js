@@ -216,7 +216,28 @@ window.A1_EXAM_SS = {
 
   sprechen2: [
     {
+      thema: "Unterkunft",
+      formal: true,
+      cards: [
+        {word:"Zimmer",q:"Wie viele Zimmer hat Ihre Wohnung?",a:"Sie hat zwei Zimmer.",en:"How many rooms does your apartment have? Two."},
+        {word:"Hotel",q:"Wie lange bleiben Sie im Hotel?",a:"Nur eine Nacht.",en:"How long are you staying at the hotel? Just one night."},
+        {word:"Frühstück",q:"Wann möchten Sie frühstücken?",a:"Um acht Uhr.",en:"When would you like breakfast? At eight."},
+        {word:"Schlüssel",q:"Wo ist Ihr Schlüssel?",a:"Er ist in meiner Tasche.",en:"Where is your key? In my bag."}
+      ]
+    },
+    {
+      thema: "Verkehr",
+      formal: true,
+      cards: [
+        {word:"Fahrrad",q:"Fahren Sie oft Fahrrad?",a:"Ja, jeden Tag.",en:"Do you cycle often? Yes, every day."},
+        {word:"Haltestelle",q:"Wo steigen Sie aus?",a:"An der nächsten Haltestelle.",en:"Where do you get off? At the next stop."},
+        {word:"Zug",q:"Wann fährt Ihr Zug ab?",a:"Um halb zehn.",en:"When does your train leave? At nine thirty."},
+        {word:"Auto",q:"Haben Sie ein Auto?",a:"Nein, ich fahre mit dem Bus.",en:"Do you have a car? No, I take the bus."}
+      ]
+    },
+    {
       thema: "Termine",
+      formal: true,
       cards: [
         {word:"Arzt",q:"Wann gehen Sie zum Arzt?",a:"Am Montag.",en:"When are you going to the doctor? On Monday."},
         {word:"Zeit",q:"Haben Sie morgen Zeit?",a:"Ja, ab vier Uhr.",en:"Do you have time tomorrow? Yes, from four."},

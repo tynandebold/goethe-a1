@@ -2,6 +2,12 @@
 
 Study app for the adult Goethe-Zertifikat A1, Start Deutsch 1. Plain HTML and JavaScript with no runtime packages.
 
+## Today’s 35 minutes
+
+Heute opens with five blocks. Wortschatz (5 minutes) prioritizes missed words. Hören (8) covers three listening tasks. Lesen (7) includes a note, two ads and a sign. Schreiben (8) alternates a form plus a note with a standalone message. Sprechen (7) alternates informal and formal exchanges. Grammar, numbers, additional practice and the weekly mock are separate.
+
+Start any block. Use Pause or leave the block to save your remaining time. Resume from Heute. At zero the block is complete and stays open for review. Finish early and Undo completion are available. The next timer only starts when you choose it. Completion tracks time or manual check-off, independently of scores. Each local calendar day starts fresh. Previous study days shows the last seven sessions. Notes and drafts are stored in the same local backup as other progress.
+
 ## Studying
 
 - Open [the deployed app](https://tynandebold.com/goethe-a1/) or open `dist/index.html` in Chrome or Safari. Install a German speech voice for listening. The three official recordings in Hören stream from Goethe's media host and need internet access.
@@ -20,4 +26,4 @@ Use **Guide → Backup → Download backup** before switching devices or clearin
 
 Edit `src/`, then run `node build.mjs` to regenerate both files in `dist/`. The GitHub Pages workflow builds from source on pushes to main. The question banks live under `src/data/`, including the separate timed paper in `paper.js`.
 
-Install the development dependencies and Chrome, then run `npm test`. The browser suite covers normal practice and a guided exam. The regression suite checks a legacy storage fixture, every listening and reading answer, timed sections with an accelerated clock, audio errors, simulated recording, history and backup. It never uses a live browser profile. Verify pronunciation, microphone quality and streaming manually on your exam practice device.
+Install the development dependencies and Chrome, then run `npm test`. The browser suite covers normal practice and a guided exam. The daily suite tests all five blocks with a virtual clock. The regression suite checks a legacy storage fixture, every listening and reading answer, timed sections with an accelerated clock, audio errors, simulated recording, history and backup. It never uses a live browser profile. Verify pronunciation, microphone quality and streaming manually on your exam practice device.

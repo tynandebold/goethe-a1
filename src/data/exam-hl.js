@@ -473,6 +473,26 @@ window.A1_EXAM_HL = {
 
   lesen1: [
     {
+      id: "l1-07",
+      kind: "Notiz",
+      text: "Liebe Ines,\ndie Bibliothek schließt heute schon um 16 Uhr. Ich arbeite bis fünf. Kannst du bitte meine Bücher zurückbringen? Sie liegen auf dem Küchentisch. Ich bringe später Pizza mit.\nDanke!\nFelix",
+      statements: [
+        { s: "Ines soll die Bücher zur Bibliothek bringen.", answer: true },
+        { s: "Felix ist um 16 Uhr noch bei der Arbeit.", answer: true }
+      ],
+      en: "Dear Ines, the library closes early today at four. I work until five. Could you return my books? They're on the kitchen table. I'll bring pizza later. Thanks! Felix"
+    },
+    {
+      id: "l1-08",
+      kind: "E-Mail",
+      text: "Hallo Leon,\nam Sonntag fahren wir mit dem Bus an den See. Wir treffen uns um 9 Uhr vor der Post. Deine Fahrkarte habe ich schon gekauft. Bitte bring etwas zu essen mit.\nBis dann\nAylin",
+      statements: [
+        { s: "Leon soll am Bahnhof warten.", answer: false },
+        { s: "Leon muss noch eine Fahrkarte kaufen.", answer: false }
+      ],
+      en: "Hi Leon, on Sunday we're taking the bus to the lake. We're meeting at nine outside the post office. I already bought your ticket. Please bring something to eat. See you then, Aylin"
+    },
+    {
       id: "l1-01",
       kind: "E-Mail",
       text: "Liebe Anna,\nwie geht es dir? Ich bin jetzt seit zwei Wochen in Berlin. Meine Wohnung ist klein, aber schön. Sie liegt in Prenzlauer Berg. Ich arbeite in einem Hotel am Alexanderplatz. Die Arbeit ist interessant, aber ich muss oft am Wochenende arbeiten. Hast du im Mai Zeit? Dann kannst du mich besuchen!\nViele Grüße\nTom",

@@ -550,6 +550,29 @@ button[aria-pressed=true] { box-shadow:inset 4px 0 var(--ink); border-color:var(
 summary { cursor:pointer; }
 .doc, .feedback { overflow-wrap:anywhere; }
 
+.in-daily .top { position:static; }
+.daily-clock {
+  position:sticky;
+  top:env(safe-area-inset-top,0px);
+  z-index:4;
+  padding:10px 0;
+  background:var(--paper);
+  border-bottom:1px solid var(--rule);
+}
+.daily-clock .row:empty { display:none; }
+.daily-clock .timer { font-size:26px; }
+.in-daily :is(button,input,textarea,summary) { scroll-margin-top:185px; }
+main progress { width:100%; height:7px; accent-color:var(--signal); }
+.routine li { grid-template-columns:30px minmax(0,1fr) auto; }
+.routine button { min-width:90px; }
+@media (max-width:480px) {
+  .routine li, .extras li { grid-template-columns:26px minmax(0,1fr) auto; gap:8px; }
+  .routine button, .extras button { min-width:0; width:auto; padding-inline:10px; }
+  .daily-clock button { width:auto; }
+  .daily-clock .row-between { gap:6px; }
+  .daily-clock .timer { font-size:22px; }
+}
+
 </style>
 <header class="top">
   <div class="wrap">
@@ -1116,10 +1139,10 @@ window.A1_VOCAB = [
   { id: "november", t: "zeit", de: "November", g: "m", pl: "", en: "November", ex: "Im November ist es oft grau.", exEn: "It's often gray in November." },
   { id: "dezember", t: "zeit", de: "Dezember", g: "m", pl: "", en: "December", ex: "Die Prüfung ist am 15. Dezember.", exEn: "The exam is on December 15th." },
   { id: "jahreszeit", t: "zeit", de: "Jahreszeit", g: "f", pl: "Jahreszeiten", en: "season", ex: "Welche Jahreszeit magst du am liebsten?", exEn: "Which season do you like best?" },
-  { id: "fruehling", t: "zeit", de: "Frühling", g: "m", pl: "", en: "spring", ex: "Im Frühling blühen die Blumen.", exEn: "The flowers bloom in spring." },
+  { id: "fruehling", t: "zeit", de: "Frühling", g: "m", pl: "Frühlinge", en: "spring", ex: "Im Frühling blühen die Blumen.", exEn: "The flowers bloom in spring." },
   { id: "sommer", t: "zeit", de: "Sommer", g: "m", pl: "Sommer", en: "summer", ex: "Im Sommer gehen wir oft an den See.", exEn: "In summer we often go to the lake." },
-  { id: "herbst", t: "zeit", de: "Herbst", g: "m", pl: "", en: "fall, autumn", ex: "Im Herbst ist es windig.", exEn: "It's windy in the fall." },
-  { id: "winter", t: "zeit", de: "Winter", g: "m", pl: "", en: "winter", ex: "Der Winter in Berlin ist lang.", exEn: "Winter in Berlin is long." },
+  { id: "herbst", t: "zeit", de: "Herbst", g: "m", pl: "Herbste", en: "fall, autumn", ex: "Im Herbst ist es windig.", exEn: "It's windy in the fall." },
+  { id: "winter", t: "zeit", de: "Winter", g: "m", pl: "Winter", en: "winter", ex: "Der Winter in Berlin ist lang.", exEn: "Winter in Berlin is long." },
   { id: "datum", t: "zeit", de: "Datum", g: "n", pl: "Daten", en: "date (calendar)", ex: "Welches Datum ist heute?", exEn: "What is today's date?" },
   { id: "dauern", t: "zeit", de: "dauern", en: "to last, to take (time)", note: "hat gedauert", ex: "Wie lange dauert die Fahrt?", exEn: "How long does the trip take?" },
   { id: "wetter", t: "wetter", de: "Wetter", g: "n", pl: "", en: "weather", ex: "Wie ist das Wetter heute?", exEn: "What's the weather like today?" },
@@ -2201,6 +2224,26 @@ window.A1_EXAM_HL = {
 
   lesen1: [
     {
+      id: "l1-07",
+      kind: "Notiz",
+      text: "Liebe Ines,\ndie Bibliothek schließt heute schon um 16 Uhr. Ich arbeite bis fünf. Kannst du bitte meine Bücher zurückbringen? Sie liegen auf dem Küchentisch. Ich bringe später Pizza mit.\nDanke!\nFelix",
+      statements: [
+        { s: "Ines soll die Bücher zur Bibliothek bringen.", answer: true },
+        { s: "Felix ist um 16 Uhr noch bei der Arbeit.", answer: true }
+      ],
+      en: "Dear Ines, the library closes early today at four. I work until five. Could you return my books? They're on the kitchen table. I'll bring pizza later. Thanks! Felix"
+    },
+    {
+      id: "l1-08",
+      kind: "E-Mail",
+      text: "Hallo Leon,\nam Sonntag fahren wir mit dem Bus an den See. Wir treffen uns um 9 Uhr vor der Post. Deine Fahrkarte habe ich schon gekauft. Bitte bring etwas zu essen mit.\nBis dann\nAylin",
+      statements: [
+        { s: "Leon soll am Bahnhof warten.", answer: false },
+        { s: "Leon muss noch eine Fahrkarte kaufen.", answer: false }
+      ],
+      en: "Hi Leon, on Sunday we're taking the bus to the lake. We're meeting at nine outside the post office. I already bought your ticket. Please bring something to eat. See you then, Aylin"
+    },
+    {
       id: "l1-01",
       kind: "E-Mail",
       text: "Liebe Anna,\nwie geht es dir? Ich bin jetzt seit zwei Wochen in Berlin. Meine Wohnung ist klein, aber schön. Sie liegt in Prenzlauer Berg. Ich arbeite in einem Hotel am Alexanderplatz. Die Arbeit ist interessant, aber ich muss oft am Wochenende arbeiten. Hast du im Mai Zeit? Dann kannst du mich besuchen!\nViele Grüße\nTom",
@@ -2731,7 +2774,28 @@ window.A1_EXAM_SS = {
 
   sprechen2: [
     {
+      thema: "Unterkunft",
+      formal: true,
+      cards: [
+        {word:"Zimmer",q:"Wie viele Zimmer hat Ihre Wohnung?",a:"Sie hat zwei Zimmer.",en:"How many rooms does your apartment have? Two."},
+        {word:"Hotel",q:"Wie lange bleiben Sie im Hotel?",a:"Nur eine Nacht.",en:"How long are you staying at the hotel? Just one night."},
+        {word:"Frühstück",q:"Wann möchten Sie frühstücken?",a:"Um acht Uhr.",en:"When would you like breakfast? At eight."},
+        {word:"Schlüssel",q:"Wo ist Ihr Schlüssel?",a:"Er ist in meiner Tasche.",en:"Where is your key? In my bag."}
+      ]
+    },
+    {
+      thema: "Verkehr",
+      formal: true,
+      cards: [
+        {word:"Fahrrad",q:"Fahren Sie oft Fahrrad?",a:"Ja, jeden Tag.",en:"Do you cycle often? Yes, every day."},
+        {word:"Haltestelle",q:"Wo steigen Sie aus?",a:"An der nächsten Haltestelle.",en:"Where do you get off? At the next stop."},
+        {word:"Zug",q:"Wann fährt Ihr Zug ab?",a:"Um halb zehn.",en:"When does your train leave? At nine thirty."},
+        {word:"Auto",q:"Haben Sie ein Auto?",a:"Nein, ich fahre mit dem Bus.",en:"Do you have a car? No, I take the bus."}
+      ]
+    },
+    {
       thema: "Termine",
+      formal: true,
       cards: [
         {word:"Arzt",q:"Wann gehen Sie zum Arzt?",a:"Am Montag.",en:"When are you going to the doctor? On Monday."},
         {word:"Zeit",q:"Haben Sie morgen Zeit?",a:"Ja, ab vier Uhr.",en:"Do you have time tomorrow? Yes, from four."},
@@ -3187,7 +3251,7 @@ window.A1_PAPER = {
     const active = (d) => {
       const entry = state.days[String(d)];
 
-      return entry && (entry.reviews > 0 || entry.answered > 0);
+      return entry && (entry.reviews > 0 || entry.answered > 0 || Object.values(entry.routine || {}).some(b => b.done));
     };
 
     if (!active(day)) day -= 1;
@@ -3453,10 +3517,11 @@ window.A1_PAPER = {
     cleanup = [];
 
     const name = current();
+    const section = name === "daily" ? "heute" : name;
     const main = document.getElementById("main");
 
     document.querySelectorAll(".tabs a, .guide-link").forEach((a) => {
-      if (a.getAttribute("href") === "#" + name) {
+      if (a.getAttribute("href") === "#" + section) {
         a.setAttribute("aria-current", "page");
         a.scrollIntoView({ block: "nearest", inline: "nearest" });
       } else {
@@ -3466,8 +3531,8 @@ window.A1_PAPER = {
 
     const picker = document.getElementById("section-picker");
     if (picker) {
-      picker.value = name;
-      picker.onchange = () => { const choice = picker.value; picker.value = name; go(choice); };
+      picker.value = section;
+      picker.onchange = () => { const choice = picker.value; picker.value = section; go(choice); };
     }
     clear(main);
     routes[name](main);
@@ -4320,7 +4385,7 @@ window.A1.recorder = function recorder() {
     return { ...c, newLeft: Math.min(newLeftToday(), c.fresh) };
   }
 
-  window.A1.vocab = { summary, startReview, renderHome, startArticleDrill, genderTip };
+  window.A1.vocab = { summary, grade, germanFull, startReview, renderHome, startArticleDrill, genderTip };
   route("wortschatz", renderHome);
 })();
 
@@ -4888,7 +4953,7 @@ window.A1.recorder = function recorder() {
   const KEYS = "abc";
 
   // A single question: options a/b/c (vertical) or Richtig/Falsch (inline).
-  function question({ prompt, options, correct, kind, exam, onAnswer }) {
+  function question({ prompt, options, correct, kind, exam, onAnswer, draft, index=0 }) {
     const isRF = kind === "rf";
     const labels = isRF ? ["Richtig", "Falsch"] : options;
     const correctIdx = isRF ? (correct ? 0 : 1) : correct;
@@ -4905,6 +4970,7 @@ window.A1.recorder = function recorder() {
             if (locked) return;
 
             picked = idx;
+            if (draft) (draft.choices ??= [])[index]=idx;
             buttons.forEach((b, j) => {
               b.classList.toggle("selected", j === idx);
               b.setAttribute("aria-pressed", String(j === idx));
@@ -4945,6 +5011,10 @@ window.A1.recorder = function recorder() {
       feedback
     );
 
+    if (draft?.choices?.[index] != null) {
+      picked=draft.choices[index];
+      reveal();
+    }
     return { el, max: 1, score: () => (picked === correctIdx ? 1 : 0), reveal, answer: () => ({prompt, chosen: labels[picked] ?? "—", expected: labels[correctIdx]}), answered: () => picked !== null };
   }
 
@@ -5033,8 +5103,13 @@ window.A1.recorder = function recorder() {
     const after = h("div");
     const q =
       teil === 2
-        ? question({ prompt: item.statement, correct: item.answer, kind: "rf", exam, onAnswer: done })
-        : question({ prompt: item.intro, options: item.options, correct: item.answer, exam, onAnswer: done });
+        ? question({ prompt: item.statement, correct: item.answer, kind: "rf", exam, onAnswer: done, draft: opts.draft })
+        : question({ prompt: item.intro, options: item.options, correct: item.answer, exam, onAnswer: done, draft: opts.draft });
+
+    if (q.answered()) {
+      p.unlock();
+      practiceFooter(after,lines,item.en);
+    }
 
     function done(ok) {
       p.unlock();
@@ -5075,10 +5150,10 @@ window.A1.recorder = function recorder() {
     };
 
     if (teil === 1) {
-      qs = item.statements.map((st) => question({ prompt: st.s, correct: st.answer, kind: "rf", exam, onAnswer: onEach }));
+      qs = item.statements.map((st,index) => question({ index, prompt: st.s, correct: st.answer, kind: "rf", exam, onAnswer: onEach, draft:opts.draft }));
       body = [h("span", { class: "label" }, item.kind || "Text"), h("div", { class: "doc" }, item.text), h("div", { class: "stack" }, qs.map((q) => q.el))];
     } else if (teil === 2) {
-      const pickAd = question({ prompt: null, options: ["Anzeige a", "Anzeige b"], correct: item.answer === "a" ? 0 : 1, exam, onAnswer: onEach });
+      const pickAd = question({ prompt: null, options: ["Anzeige a", "Anzeige b"], correct: item.answer === "a" ? 0 : 1, exam, onAnswer: onEach, draft:opts.draft });
 
       qs = [pickAd];
       body = [
@@ -5087,12 +5162,14 @@ window.A1.recorder = function recorder() {
         pickAd.el,
       ];
     } else {
-      const q = question({ prompt: item.statement, correct: item.answer, kind: "rf", exam, onAnswer: onEach });
+      const q = question({ prompt: item.statement, correct: item.answer, kind: "rf", exam, onAnswer: onEach, draft:opts.draft });
 
       qs = [q];
       body = [h("span", { class: "label" }, item.where), h("div", { class: "sign" }, item.sign), q.el];
     }
 
+    answeredCount=qs.filter(q=>q.answered()).length;
+    if (answeredCount===qs.length) practiceFooter(after,null,item.en);
     const el = h("div", { class: "stack" }, body, after);
 
     return {
@@ -5133,18 +5210,26 @@ window.A1.recorder = function recorder() {
       let control;
       let value = () => "";
 
+      const initial=opts.draft?.fields?.[idx] || "";
+      function storeField(text) {
+        if (!opts.draft) return;
+        (opts.draft.fields ??= {})[idx]=text;
+        window.A1.save();
+      }
       if (f.choices) {
-        let chosen = null;
+        let chosen = initial;
         const btns = f.choices.map((c) =>
           h(
             "button",
             {
-              class: "ghost",
+              class: initial===c?"ghost selected":"ghost",
+              "aria-pressed":String(initial===c),
               type: "button",
               onclick: () => {
                 if (checked) return;
 
                 chosen = c;
+                storeField(c);
                 btns.forEach((b) => {
                   b.classList.toggle("selected", b.textContent === c);
                   b.setAttribute("aria-pressed",String(b.textContent===c));
@@ -5159,6 +5244,8 @@ window.A1.recorder = function recorder() {
         value = () => chosen || "";
       } else {
         control = h("input", { id: `${item.id}-f${idx}`, type: "text", autocomplete: "off", spellcheck: "false" });
+        control.value=initial;
+        control.addEventListener("input",()=>storeField(control.value));
         value = () => control.value;
       }
 
@@ -5220,6 +5307,10 @@ window.A1.recorder = function recorder() {
       after
     );
 
+    if (opts.draft?.logged) {
+      reveal();
+      checkBtn.disabled=true;
+    }
     return { el, max: 5, score, reveal, answers: () => rows.map(r => ({prompt:r.f.label, chosen:r.value(), expected:r.f.answer[0]})) };
   }
 
@@ -5243,27 +5334,37 @@ window.A1.recorder = function recorder() {
     const area = h("textarea", { id: `${item.id}-text`, spellcheck: "false", "aria-label": "Ihre Nachricht", placeholder: opts.strict ? "" : item.formal ? "Sehr geehrte Frau ... / Sehr geehrter Herr ..." : "Liebe ... / Lieber ... / Hallo ..." });
     const count = h("span", { class: "label" }, "0 words");
     const after = h("div");
-    const pointScores = item.points.map(() => null);
-    let formScore = null;
+    const pointScores = opts.draft?.ratings || item.points.map(() => null);
+    let formScore = opts.draft?.formScore ?? null;
     let revealed = false;
 
     area.addEventListener("input", () => {
+      if (opts.draft) {
+        opts.draft.text=area.value;
+        window.A1.save();
+      }
       const n = wordCount(area.value);
 
       count.textContent = `${n} words${n < 30 ? " · aim for about 30" : ""}`;
     });
 
-    function scoreButtons(options, onPick) {
+    function scoreButtons(options, onPick, selected) {
       const btns = options.map(([label, value]) =>
         h(
           "button",
           {
-            class: "ghost",
+            class: value===selected?"ghost selected":"ghost",
+            disabled:opts.draft?.logged,
             type: "button",
             onclick: () => {
               btns.forEach((b) => b.classList.remove("selected"));
               btns[options.findIndex((o) => o[1] === value)].classList.add("selected");
               onPick(value);
+              if(opts.draft) {
+                opts.draft.ratings=pointScores;
+                opts.draft.formScore=formScore;
+                window.A1.save();
+              }
             },
           },
           label
@@ -5295,8 +5396,8 @@ window.A1.recorder = function recorder() {
             { class: "panel stack" },
             h("span", { class: "label" }, "Score yourself like the examiner (10 points)"),
             h("p", { class: "small muted" }, "Each content point: 3 if clearly answered and understandable, 1.5 if partly or hard to understand, 0 if missing. Plus 1 point for greeting, closing and a fitting form of address."),
-            item.points.map((pt, idx) => h("div", { class: "stack-sm" }, h("b", null, `${idx + 1}. ${pt}`), scoreButtons([["3", 3], ["1.5", 1.5], ["0", 0]], (v) => (pointScores[idx] = v)))),
-            h("div", { class: "stack-sm" }, h("b", null, "Greeting, closing, form of address"), scoreButtons([["1", 1], ["0.5", 0.5], ["0", 0]], (v) => (formScore = v)))
+            item.points.map((pt, idx) => h("div", { class: "stack-sm" }, h("b", null, `${idx + 1}. ${pt}`), scoreButtons([["3", 3], ["1.5", 1.5], ["0", 0]], (v) => (pointScores[idx] = v), pointScores[idx]))),
+            h("div", { class: "stack-sm" }, h("b", null, "Greeting, closing, form of address"), scoreButtons([["1", 1], ["0.5", 0.5], ["0", 0]], (v) => (formScore = v), formScore))
           ),
           h("div", { class: "panel stack-sm" }, h("div", { class: "row-between" }, h("span", { class: "label" }, "Model answer"), speakButton(item.sample)), h("div", { class: "doc" }, item.sample)),
           item.phrases ? h("div", { class: "panel stack-sm" }, h("span", { class: "label" }, "Useful phrases"), h("ul", { style: { margin: 0, paddingLeft: "20px" } }, item.phrases.map((p) => h("li", null, p)))) : null,
@@ -5316,6 +5417,7 @@ window.A1.recorder = function recorder() {
               if (!revealed) {
                 reveal();
                 doneBtn.textContent = "Save my score";
+                if(opts.draft) { opts.draft.revealed=true; window.A1.save(); }
 
                 return;
               }
@@ -5347,6 +5449,18 @@ window.A1.recorder = function recorder() {
       after
     );
 
+    if (opts.draft?.text) {
+      area.value=opts.draft.text;
+      count.textContent=wordCount(area.value)+" words";
+    }
+    if(opts.draft?.revealed) {
+      reveal();
+      doneBtn.textContent="Save my score";
+    }
+    if(opts.draft?.logged) {
+      doneBtn.disabled=true;
+      doneBtn.textContent="Saved: "+opts.draft.points+"/10";
+    }
     return { el, text: () => area.value, max: 10, score, reveal, complete: () => !pointScores.includes(null) && formScore !== null };
   }
 
@@ -5509,7 +5623,7 @@ window.A1.recorder = function recorder() {
     const d = HL();
     const back = () => renderLesen(main);
     const parts = [
-      { title: "Teil 1 · Emails and notes", desc: "2 texts, 5 statements. Richtig or Falsch.", meta: progressLine(d.lesen1 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 1", list: d.lesen1, render: (it, o) => items.lesen(it, 1, o), back }) },
+      { title: "Teil 1 · Emails and notes", desc: "2 texts, 5 statements. Richtig or Falsch.", meta: progressLine(d.lesen1 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 1", list: d.lesen1, render: (it, o) => items.lesen({...it,statements:shuffle(it.statements)}, 1, o), back }) },
       { title: "Teil 2 · Ads and websites", desc: "5 situations. Which ad fits, a or b?", meta: progressLine(d.lesen2 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 2", list: d.lesen2, render: (it, o) => items.lesen(it, 2, o), back }) },
       { title: "Teil 3 · Signs and notices", desc: "5 signs. Richtig or Falsch.", meta: progressLine(d.lesen3 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 3", list: d.lesen3, render: (it, o) => items.lesen(it, 3, o), back }) },
     ];
@@ -5704,6 +5818,19 @@ window.A1.recorder = function recorder() {
     );
   }
 
+  function followUp(){
+    const reply=pick(["Das geht leider nicht.", "Wie bitte? Noch einmal, bitte.", "Tut mir leid, ich habe gerade keine Zeit.", "Entschuldigung, was genau?"]);
+    const fallback=h("span",{role:"status"});
+    return h("div",{class:"stack-sm"},
+      h("button",{class:"ghost",onclick:async e=>{
+        const b=e.currentTarget;
+        b.disabled=true;
+        const ok=await tts.speak(reply,{voice:"m"});
+        b.disabled=false;
+        fallback.textContent=ok?"Answer politely or repeat your request.":reply;
+      }},"Hear partner’s reply"),fallback);
+  }
+
   function renderTeil3(main) {
     const cards = SS().sprechen3 || [];
     const [mine, partner] = shuffle(cards);
@@ -5733,6 +5860,7 @@ window.A1.recorder = function recorder() {
           h("span", { class: "label" }, "Step 1 · Your card: make a request"),
           h("div", { class: "row" }, h("div", { class: "emoji-card", role: "img", "aria-label": "picture card" }, mine.icon), h("div", { class: "stack-sm" }, h("button", { class: "ghost", onclick: () => (wordHint.hidden = false) }, "Show the word"), wordHint)),
           h("div", { class: "row" }, h("button", { class: "primary", onclick: (e) => { e.currentTarget.disabled = true; add(reveal1, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Sample: "), mine.request, " ", speakButton(mine.request)), mine.alt ? h("div", null, h("b", null, "du-form: "), mine.alt) : null, h("div", { class: "small muted" }, `${mine.label} · ${mine.en}`)), rate()); } }, "Show sample request")),
+          followUp(),
           reveal1
         ),
         h(
@@ -5781,7 +5909,7 @@ window.A1.recorder = function recorder() {
     );
   }
 
-  window.A1.practice = { renderTeil1, renderTeil2, renderTeil3, introText };
+  window.A1.practice = { followUp, renderTeil1, renderTeil2, renderTeil3, introText };
   route("hoeren", renderHoeren);
   route("lesen", renderLesen);
   route("schreiben", renderSchreiben);
@@ -6154,6 +6282,501 @@ window.A1.recorder = function recorder() {
   route("probe",renderIntro);
 })();
 
+// ---- daily.js
+/* Daily sessions use their own completion flags. Extra practice never ticks a timed block. */
+(function () {
+  const {
+    h,
+    add,
+    clear,
+    go,
+    route,
+    today,
+    todayKey,
+    dayNumber,
+    getState,
+    save,
+    onLeave,
+    tts,
+    items,
+    shuffle,
+    pick,
+    sample,
+    vocab,
+  } = window.A1;
+  const blocks = [
+    { key: "vocab", name: "Wortschatz", minutes: 5, goal: "Recall German words and articles from English.", render: recall },
+    { key: "hoeren", name: "Hören", minutes: 8, goal: "Listen for the details that change the answer.", render: listen },
+    { key: "lesen", name: "Lesen", minutes: 7, goal: "Read a note, two ads and a sign. Find the evidence.", render: read },
+    {
+      key: "schreiben",
+      name: "Schreiben",
+      minutes: 8,
+      goal: "Fill a form and write a note, or write a full message.",
+      render: write,
+    },
+    { key: "sprechen", name: "Sprechen", minutes: 7, goal: "Introduce yourself, ask, answer and make a request.", render: speak },
+  ];
+  const btn = (label, onclick, style = "primary") => h("button", { class: style, onclick }, label);
+  const small = (text) => h("p", { class: "muted small" }, text);
+  const panel = (...children) => h("div", { class: "panel stack" }, children);
+  const duration = (b) => b.minutes * 60000;
+  const format = (ms) => {
+    const seconds = Math.ceil(ms / 1000);
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  };
+  const routine = () => (today().routine ??= {});
+  const completed = (day) => blocks.filter((b) => day?.routine?.[b.key]?.done).length;
+
+  function open(block) {
+    today().currentBlock = block.key;
+    save();
+    go("daily");
+  }
+
+  function dashboard() {
+    const day = today(),
+      key = todayKey(),
+      count = completed(day);
+    const check = setInterval(() => {
+      if (todayKey() !== key) go("heute");
+    }, 1000);
+    onLeave(() => clearInterval(check));
+    const history = Object.entries(getState().days)
+      .filter(([k, d]) => +k < +key && d.routine)
+      .sort(([a], [b]) => b - a)
+      .slice(0, 7);
+    return h(
+      "div",
+      { class: "stack" },
+      h(
+        "div",
+        { class: "section-head" },
+        h("span", { class: "label" }, new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })),
+        h("h1", null, count === 5 ? "Heute erledigt. Gut gemacht!" : "Your 35-minute routine"),
+        h(
+          "div",
+          { class: "row-between" },
+          h("b", { id: "daily-progress" }, count + " of 5 complete"),
+          small("5 blocks · 35 min"),
+        ),
+        h("progress", { max: 5, value: count, "aria-label": "Daily blocks completed" }),
+      ),
+      h(
+        "ol",
+        { class: "plan routine" },
+        blocks.map((b, i) => {
+          const state = day.routine?.[b.key],
+            done = state?.done;
+          return h(
+            "li",
+            { class: done ? "done" : "", "data-block": b.key },
+            h("span", { class: "tick", "aria-hidden": "true" }, done ? "✓" : i + 1),
+            h(
+              "div",
+              null,
+              h("b", { class: "plan-title" }, b.name + " · " + b.minutes + " min"),
+              h("div", { class: "muted small" }, b.goal),
+              done ? small("Completed") : state ? h("b", { class: "mono small" }, format(state.left) + " left") : null,
+            ),
+            btn(done ? "Review" : state ? "Resume" : "Start", () => open(b), done ? "ghost" : "primary"),
+          );
+        }),
+      ),
+      small("Start any block. Leaving pauses its timer. At zero the block is complete. You can also finish early."),
+      history.length
+        ? h(
+            "details",
+            null,
+            h("summary", null, "Previous study days"),
+            history.map(([k, d]) => {
+              const date = new Date();
+              date.setDate(date.getDate() + Number(k) - dayNumber());
+              const log = d.routine;
+              const letter = log.schreiben?.letter;
+              return panel(
+                h("b", null, date.toLocaleDateString("de-DE") + " · " + completed(d) + "/5"),
+                blocks
+                  .filter((b) => log[b.key]?.done)
+                  .map((b) => b.name)
+                  .join(", "),
+                blocks.map((b) => (log[b.key]?.notes ? h("p", null, b.name + " · " + log[b.key].notes) : null)),
+                letter && log.schreiben[letter]?.text ? h("p", { class: "doc" }, log.schreiben[letter].text) : null,
+                log.vocab?.missed?.length
+                  ? small(
+                      "Review · " +
+                        window.A1_VOCAB.filter((w) => log.vocab.missed.includes(w.id))
+                          .map(vocab.germanFull)
+                          .join(", "),
+                    )
+                  : null,
+              );
+            }),
+          )
+        : null,
+    );
+  }
+
+  function session(main) {
+    const block = blocks.find((b) => b.key === today().currentBlock);
+    if (!block) {
+      go("heute");
+      return;
+    }
+    const key = todayKey(),
+      all = routine();
+    const state = (all[block.key] ??= { left: duration(block) });
+    // Store remaining time on pause. While mounted, calculate from a deadline to avoid interval drift.
+    let deadline = state.done ? null : Date.now() + state.left;
+    let leaving = false;
+    const time = h("b", { class: "timer", role: "timer", "aria-label": block.name + " remaining" });
+    const progress = h("progress", { max: duration(block), "aria-label": block.name + " elapsed" });
+    const status = h("span", { role: "status", class: "small" });
+    const toggle = btn("Pause", () => (deadline === null ? resume() : pause()), "ghost");
+    const complete = btn("Finish early", () => finish(false), "ghost");
+    const actions = h("div", { class: "row" });
+    const next = () => blocks.find((b) => !all[b.key]?.done);
+    const content = block.render(state);
+    function finish(expired) {
+      if (state.done) return;
+      if (!expired) state.left = Math.max(0, deadline === null ? state.left : deadline - Date.now());
+      else state.left = 0;
+      deadline = null;
+      state.done = true;
+      save();
+      controls();
+    }
+    function controls() {
+      toggle.hidden = complete.hidden = Boolean(state.done);
+      toggle.textContent = deadline === null ? "Resume" : "Pause";
+      status.textContent = state.done
+        ? state.left
+          ? "Finished early"
+          : "Time’s up · complete"
+        : deadline === null
+          ? "Paused"
+          : "";
+      clear(actions);
+      if (state.done) {
+        const target = next();
+        add(
+          actions,
+          btn(target ? "Next · " + target.name : "See today’s progress", () => (target ? open(target) : go("heute"))),
+          btn(
+            "Undo completion",
+            () => {
+              state.done = false;
+              if (!state.left) state.left = duration(block);
+              save();
+              controls();
+            },
+            "ghost",
+          ),
+        );
+      }
+      tick();
+    }
+    function pause() {
+      if (deadline === null) return;
+      state.left = Math.max(0, deadline - Date.now());
+      deadline = null;
+      if (!state.left) return finish(true);
+      save();
+      controls();
+    }
+    function resume() {
+      deadline = Date.now() + state.left;
+      controls();
+    }
+    function tick() {
+      if (!leaving && todayKey() !== key) {
+        leaving = true;
+        go("heute");
+        return;
+      }
+      const left = deadline === null ? state.left : Math.max(0, deadline - Date.now());
+      if (deadline !== null && left === 0) return finish(true);
+      time.textContent = format(left);
+      progress.value = duration(block) - left;
+    }
+    add(
+      clear(main),
+      h(
+        "div",
+        { class: "stack-lg" },
+        h(
+          "div",
+          { class: "daily-clock stack-sm" },
+          h(
+            "div",
+            { class: "row-between" },
+            btn("← Heute", () => go("heute"), "quiet"),
+            time,
+            toggle,
+          ),
+          progress,
+          h("div", { class: "row-between" }, status, complete),
+          actions,
+        ),
+        h(
+          "div",
+          { class: "section-head" },
+          h("span", { class: "label" }, "Daily routine · " + block.minutes + " min"),
+          h("h1", null, block.name),
+          small(block.goal),
+        ),
+        content,
+        btn("Back to Heute", () => go("heute"), "ghost"),
+      ),
+    );
+    controls();
+    save();
+    document.body.classList.add("in-daily");
+    const interval = setInterval(tick, 250);
+    window.addEventListener("pagehide", pause);
+    onLeave(() => {
+      leaving = true;
+      clearInterval(interval);
+      window.removeEventListener("pagehide", pause);
+      document.body.classList.remove("in-daily");
+      pause();
+    });
+  }
+
+  function notes(state, label, field = "notes") {
+    const input = h("textarea", {
+      rows: 3,
+      maxlength: 1500,
+      spellcheck: "false",
+      oninput: (e) => {
+        state[field] = e.target.value;
+        save();
+      },
+    });
+    input.value = state[field] || "";
+    return h("label", { class: "field" }, label, input);
+  }
+
+  function recall(state) {
+    const deck = window.A1_VOCAB;
+    const cards = getState().cards;
+    const rank = (w) =>
+      cards[w.id]?.due <= dayNumber() ? (cards[w.id].lapses ? 0 : 1) : cards[w.id]?.lapses ? 2 : cards[w.id] ? 4 : 3;
+    state.queue ??= shuffle(deck)
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, 40)
+      .map((w) => w.id);
+    state.missed ??= [];
+    const card = h("div");
+    function show() {
+      const word = deck.find((w) => w.id === state.queue[0]);
+      if (!word) {
+        add(clear(card), panel("Set complete. Use the remaining time to say a sentence with each difficult word."));
+        return;
+      }
+      const answer = h(
+        "div",
+        { hidden: true, class: "stack" },
+        h("h2", null, vocab.germanFull(word)),
+        word.pl ? "Plural · die " + word.pl : null,
+        h("p", null, word.ex),
+        window.A1.speakButton(word.ex),
+        h(
+          "div",
+          { class: "row" },
+          btn("Again", () => rate("again"), "ghost"),
+          btn("Recalled", () => rate("good")),
+        ),
+      );
+      function rate(grade) {
+        state.queue.shift();
+        if (grade === "again") {
+          if (!state.missed.includes(word.id)) state.missed.push(word.id);
+          state.queue.splice(3, 0, word.id);
+        }
+        // Extra recall of an early or over-limit card should not advance its schedule.
+        if (cards[word.id] ? grade === "again" || cards[word.id].due <= dayNumber() : vocab.summary().newLeft)
+          vocab.grade(word, grade);
+        save();
+        show();
+      }
+      add(
+        clear(card),
+        panel(
+          h("span", { class: "label" }, "English → German"),
+          h("h2", null, word.en),
+          small("Say the word with its article. Use it in a sentence."),
+          btn("Show German", (e) => {
+            e.currentTarget.hidden = true;
+            answer.hidden = false;
+          }),
+          answer,
+        ),
+        state.missed.length
+          ? h(
+              "details",
+              null,
+              h("summary", null, "Difficult words · " + state.missed.length),
+              state.missed.map((id) => h("p", null, vocab.germanFull(deck.find((w) => w.id === id)))),
+            )
+          : null,
+      );
+    }
+    show();
+    return card;
+  }
+
+  // Keep the same prompts across pauses. Reserved exam content is never part of these pools.
+  function draw(state, key, pool) {
+    const s = getState();
+    const seen = (s.exposed ??= {});
+    const rank = (x) => (!seen[x.id] && s.seen[x.id] === undefined ? 0 : s.seen[x.id] === 0 ? 1 : 2);
+    const item = pool.find((x) => x.id === state[key]) || shuffle(pool).sort((a, b) => rank(a) - rank(b))[0];
+    state[key] = item.id;
+    seen[item.id] = true;
+    return item;
+  }
+
+  function activity(state, skill, item, teil, render) {
+    const draft = (state[item.id] ??= {});
+    const title = blocks.find((b) => b.key === skill).name + " Teil " + teil;
+    const task = render({
+      exam: false,
+      draft,
+      onAnswer(ok, points = Number(ok), max = 1) {
+        // Reopening a draft or revising it shouldn't count as another first attempt.
+        if (draft.logged) return;
+        draft.count = (draft.count || 0) + 1;
+        draft.points = (draft.points || 0) + points;
+        const s = getState();
+        const stats = ((s.practice ??= {})[title] ??= { points: 0, max: 0, attempts: 0 });
+        stats.attempts++;
+        stats.points += points;
+        stats.max += max;
+        if (skill === "schreiben" || draft.count === task.max) {
+          draft.logged = true;
+          s.seen[item.id] = Number(skill === "schreiben" ? ok : draft.points === task.max);
+          (s.firstScores ??= {})[item.id] ??= { points: draft.points, max: task.max, mode: "Practice", at: Date.now() };
+        }
+        window.A1.recordSkill(skill, ok);
+      },
+    });
+    return panel(h("span", { class: "label" }, title), task.el);
+  }
+
+  function listen(state) {
+    const bank = window.A1_EXAM_HL;
+    return [
+      notes(state, "Who, when and where? Note the first suggestion and the final decision."),
+      [1, 2, 3].map((teil) => {
+        const item = draw(state, "clip" + teil, bank["hoeren" + teil]);
+        return activity(state, "hoeren", item, teil, (o) => items.hoeren(item, teil, o));
+      }),
+      small("Check the transcripts. Which word changed the answer? Add it to your notes."),
+    ];
+  }
+
+  function read(state) {
+    const tasks = [1, 2, 3].map((teil) => {
+      const item = draw(state, "text" + teil, window.A1_EXAM_HL["lesen" + teil]);
+      let text = item;
+      if (teil === 1) {
+        state.order ??= shuffle(item.statements.map((_, i) => i));
+        text = { ...item, statements: state.order.map((i) => item.statements[i]) };
+      }
+      return activity(state, "lesen", item, teil, (o) => items.lesen(text, teil, o));
+    });
+    return [
+      small("Copy the words that prove each answer. Look for differences in dates, prices and opening times."),
+      tasks,
+      notes(state, "Evidence from the texts · one paraphrase or time restriction"),
+    ];
+  }
+
+  function write(state) {
+    const bank = window.A1_EXAM_SS;
+    const formDay = dayNumber() % 2 === 0;
+    const message = draw(state, "letter", bank.schreiben2);
+    const tasks = [];
+    if (formDay) {
+      const form = draw(state, "form", bank.schreiben1);
+      tasks.push(activity(state, "schreiben", form, 1, (o) => items.form(form, o)));
+    }
+    return [
+      small(
+        formDay
+          ? "Complete five fields, then write a short note."
+          : "Write from scratch. Give each point its own sentence, then check your greeting and closing.",
+      ),
+      tasks,
+      activity(state, "schreiben", message, 2, (o) => items.message(message, o)),
+    ];
+  }
+
+  function speak(state) {
+    const bank = window.A1_EXAM_SS;
+    const formal = dayNumber() % 2 === 0;
+    const themes = bank.sprechen2.filter((t) => Boolean(t.formal) === formal);
+    state.theme ??= pick(themes).thema;
+    const theme = themes.find((t) => t.thema === state.theme);
+    state.words ??= sample(theme.cards, 2).map((c) => c.word);
+    const [mine, partner] = state.words.map((w) => theme.cards.find((c) => c.word === w));
+    const cards = bank.sprechen3.filter((c) => formal || c.alt);
+    state.cards ??= sample(cards, 2).map((c) => c.id);
+    const [request, other] = state.cards.map((id) => cards.find((c) => c.id === id));
+    state.spell ??= pick(["Kreuzberg", "Grünewald", "Friedrichstraße", "Wedding", "Zürich", "Müller", "Schöneberg"]);
+    state.number ??= pick(["Postleitzahl", "Hausnummer", "Telefonnummer"]);
+    const register = formal ? "Sie" : "du";
+    const hear = (label, text) =>
+      btn(
+        label,
+        async (e) => {
+          const b = e.currentTarget;
+          b.disabled = true;
+          const ok = await tts.speak(text, { voice: "m" });
+          b.disabled = false;
+          b.textContent = ok ? label : "Audio failed · retry";
+        },
+        "ghost",
+      );
+    return [
+      small("Use " + register + " today. Speak before checking any sample. Twice a week, ask someone to change the questions."),
+      window.A1.recorder(),
+      panel(
+        h("h2", null, "1 · Sich vorstellen"),
+        bank.sprechen1.keywords.join(" · "),
+        "Buchstabieren Sie bitte „" + state.spell + "“. Wie ist Ihre " + state.number + "?",
+        small("Use a made-up number for practice."),
+      ),
+      panel(
+        h("h2", null, "2 · " + theme.thema),
+        "Ask a question with „" + mine.word + "“. Then answer your partner.",
+        hear("Hear question", partner.q),
+      ),
+      panel(
+        h("h2", null, "3 · Eine Bitte"),
+        h("div", { class: "emoji-card", role: "img", "aria-label": request.label }, request.icon),
+        "Make a request. Respond to your partner’s reply, then handle a new request.",
+        window.A1.practice.followUp(),
+        hear("Hear request", formal ? other.request : other.alt),
+      ),
+      h(
+        "details",
+        { class: "panel" },
+        h("summary", null, "Compare after speaking"),
+        h("p", null, mine.q),
+        h("p", null, partner.q + " " + partner.a),
+        h("p", null, formal ? request.request : request.alt),
+        h("p", null, formal ? other.request + " " + other.response : other.alt + " Ja, gern."),
+      ),
+      notes(state, "One correction from your recording or partner"),
+    ];
+  }
+
+  route("daily", session);
+  window.A1.daily = { dashboard };
+})();
+
 // ---- home-view.js
 /* Heute: daily plan and readiness. Prüfung: exam guide, settings, backup. */
 (function () {
@@ -6215,19 +6838,21 @@ window.A1.recorder = function recorder() {
     const days = daysUntil(s.settings.examDate);
     const mock = window.A1.mock.lastMock();
     const mockFresh = mock && Date.now() - mock.at < 7 * 86400000;
-    const reviewCount = v.due + v.newLeft;
-
-    const plan = h(
-      "ol",
-      { class: "plan" },
-      planItem(t.tasks.vocab, reviewCount ? `Wortschatz · ${reviewCount} cards` : "Wortschatz · all caught up", `${v.due} due for review, ${v.newLeft} new. About ${Math.max(5, Math.round(reviewCount * 0.4))} minutes.`, "Review", () => go("wortschatz", (m) => window.A1.vocab.startReview(m))),
+    const papers = days === null || days < 0 ? null : h("div",{class:"panel stack-sm"},
+      h("b",null,"Fresh papers · exam countdown"),
+      [14,7].map((offset,i)=>{
+        const date=new Date(s.settings.examDate+"T12:00:00");
+        date.setDate(date.getDate()-offset);
+        return h("a",{href:"https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/sd_1_uebungssatz0"+(i+1)+".pdf",target:"_blank",rel:"noopener"},
+          "Übungssatz 0"+(i+1)+" · "+date.toLocaleDateString("de-DE")+(days===offset?" · today":days<offset?" · use if still unseen":""));
+      }),
+      h("a",{href:"#hoeren"},"Open Hören for the matching recordings"));
+    const extras = h("ul", {class:"plan extras"},
+      planItem(mockFresh, "Weekly · full mock exam", mock ? `Last one: ${mock.total}/100 on ${new Date(mock.at).toLocaleDateString("de-DE")}.` : "Take one now for a baseline, then once a week.", "Start", () => go("probe")),
       g.next ? planItem(t.tasks.grammar, `Grammatik · ${g.next.title}`, "Read the one-page lesson, then the 10-question drill.", "Open", () => go("grammatik", (m) => window.A1.grammar.renderLesson(m, g.next))) : planItem(true, "Grammatik · all lessons mastered", "Redo any lesson to stay sharp.", "Open", () => go("grammatik")),
-      planItem(t.tasks[skill.key], `${skill.name} practice`, skill.task, "Practice", () => go(skill.route)),
       planItem(t.tasks.zahlen, "Zahlen drill · 10 items", "Hear numbers, times or prices and type them. 3 minutes.", "Drill", () => go("zahlen")),
-      planItem(mockFresh, "Weekly · full mock exam", mock ? `Last one: ${mock.total}/100 on ${new Date(mock.at).toLocaleDateString("de-DE")}.` : "Take one now for a baseline, then once a week.", "Start", () => go("probe"))
+      planItem(false, "Extra practice · "+skill.name,skill.task,"Open",()=>go(skill.route))
     );
-
-    const doneCount = ["vocab", "grammar", skill.key, "zahlen"].filter((k) => t.tasks[k]).length;
     const score = est.total;
 
     const readiness = h(
@@ -6271,15 +6896,11 @@ window.A1.recorder = function recorder() {
       h(
         "div",
         { class: "stack-lg" },
-        h(
-          "div",
-          { class: "section-head" },
-          h("span", { class: "label" }, new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })),
-          h("h1", null, doneCount >= 4 ? "Heute erledigt. Gut gemacht!" : "Your session for today"),
-          h("p", { class: "muted" }, "About 30 to 40 minutes. Four short blocks every day beat one long session a week. Do them in order.")
-        ),
+        window.A1.daily.dashboard(),
+        h("h2",null,"Weekly mock & extras"),
+        extras,
+        papers,
         facts,
-        plan,
         readiness,
         h("details", {class:"panel"}, h("summary", null, "Practice by task · separate from mocks"),
           SKILLS.map(({key,name}) => h("p", null, name + " · " + (s.skills[key]?.total || 0) + " responses")),

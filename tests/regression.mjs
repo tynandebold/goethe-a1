@@ -218,7 +218,7 @@ try {
   assert.equal(await page.locator(".timer").count(),1);
   page.once("dialog",d=>d.accept());
   await page.selectOption("#section-picker","heute");
-  await page.locator(".plan").waitFor();
+  await page.locator(".plan.routine").waitFor();
   const stopped=await page.evaluate(()=>spoken.length);
   await page.clock.runFor(6000);
   assert.equal(await page.evaluate(()=>spoken.length),stopped);

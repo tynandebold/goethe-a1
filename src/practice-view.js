@@ -153,7 +153,7 @@
     const d = HL();
     const back = () => renderLesen(main);
     const parts = [
-      { title: "Teil 1 · Emails and notes", desc: "2 texts, 5 statements. Richtig or Falsch.", meta: progressLine(d.lesen1 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 1", list: d.lesen1, render: (it, o) => items.lesen(it, 1, o), back }) },
+      { title: "Teil 1 · Emails and notes", desc: "2 texts, 5 statements. Richtig or Falsch.", meta: progressLine(d.lesen1 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 1", list: d.lesen1, render: (it, o) => items.lesen({...it,statements:shuffle(it.statements)}, 1, o), back }) },
       { title: "Teil 2 · Ads and websites", desc: "5 situations. Which ad fits, a or b?", meta: progressLine(d.lesen2 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 2", list: d.lesen2, render: (it, o) => items.lesen(it, 2, o), back }) },
       { title: "Teil 3 · Signs and notices", desc: "5 signs. Richtig or Falsch.", meta: progressLine(d.lesen3 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 3", list: d.lesen3, render: (it, o) => items.lesen(it, 3, o), back }) },
     ];
@@ -348,6 +348,19 @@
     );
   }
 
+  function followUp(){
+    const reply=pick(["Das geht leider nicht.", "Wie bitte? Noch einmal, bitte.", "Tut mir leid, ich habe gerade keine Zeit.", "Entschuldigung, was genau?"]);
+    const fallback=h("span",{role:"status"});
+    return h("div",{class:"stack-sm"},
+      h("button",{class:"ghost",onclick:async e=>{
+        const b=e.currentTarget;
+        b.disabled=true;
+        const ok=await tts.speak(reply,{voice:"m"});
+        b.disabled=false;
+        fallback.textContent=ok?"Answer politely or repeat your request.":reply;
+      }},"Hear partner’s reply"),fallback);
+  }
+
   function renderTeil3(main) {
     const cards = SS().sprechen3 || [];
     const [mine, partner] = shuffle(cards);
@@ -377,6 +390,7 @@
           h("span", { class: "label" }, "Step 1 · Your card: make a request"),
           h("div", { class: "row" }, h("div", { class: "emoji-card", role: "img", "aria-label": "picture card" }, mine.icon), h("div", { class: "stack-sm" }, h("button", { class: "ghost", onclick: () => (wordHint.hidden = false) }, "Show the word"), wordHint)),
           h("div", { class: "row" }, h("button", { class: "primary", onclick: (e) => { e.currentTarget.disabled = true; add(reveal1, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Sample: "), mine.request, " ", speakButton(mine.request)), mine.alt ? h("div", null, h("b", null, "du-form: "), mine.alt) : null, h("div", { class: "small muted" }, `${mine.label} · ${mine.en}`)), rate()); } }, "Show sample request")),
+          followUp(),
           reveal1
         ),
         h(
@@ -425,7 +439,7 @@
     );
   }
 
-  window.A1.practice = { renderTeil1, renderTeil2, renderTeil3, introText };
+  window.A1.practice = { followUp, renderTeil1, renderTeil2, renderTeil3, introText };
   route("hoeren", renderHoeren);
   route("lesen", renderLesen);
   route("schreiben", renderSchreiben);

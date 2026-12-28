@@ -727,6 +727,6 @@
     return { ...c, newLeft: Math.min(newLeftToday(), c.fresh) };
   }
 
-  window.A1.vocab = { summary, startReview, renderHome, startArticleDrill, genderTip };
+  window.A1.vocab = { summary, grade, germanFull, startReview, renderHome, startArticleDrill, genderTip };
   route("wortschatz", renderHome);
 })();

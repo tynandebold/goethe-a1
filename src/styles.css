@@ -542,3 +542,26 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:3px solid
 button[aria-pressed=true] { box-shadow:inset 4px 0 var(--ink); border-color:var(--ink); }
 summary { cursor:pointer; }
 .doc, .feedback { overflow-wrap:anywhere; }
+
+.in-daily .top { position:static; }
+.daily-clock {
+  position:sticky;
+  top:env(safe-area-inset-top,0px);
+  z-index:4;
+  padding:10px 0;
+  background:var(--paper);
+  border-bottom:1px solid var(--rule);
+}
+.daily-clock .row:empty { display:none; }
+.daily-clock .timer { font-size:26px; }
+.in-daily :is(button,input,textarea,summary) { scroll-margin-top:185px; }
+main progress { width:100%; height:7px; accent-color:var(--signal); }
+.routine li { grid-template-columns:30px minmax(0,1fr) auto; }
+.routine button { min-width:90px; }
+@media (max-width:480px) {
+  .routine li, .extras li { grid-template-columns:26px minmax(0,1fr) auto; gap:8px; }
+  .routine button, .extras button { min-width:0; width:auto; padding-inline:10px; }
+  .daily-clock button { width:auto; }
+  .daily-clock .row-between { gap:6px; }
+  .daily-clock .timer { font-size:22px; }
+}

@@ -17,6 +17,7 @@ const scripts = [
   "items.js",
   "practice-view.js",
   "mock-view.js",
+  "daily.js",
   "home-view.js",
 ];
 const boot = `window.A1.load();\nwindow.A1.tts.ensureVoices();\nwindow.addEventListener("hashchange", window.A1.render);\nwindow.A1.render();`;

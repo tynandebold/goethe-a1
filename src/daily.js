@@ -1,0 +1,493 @@
+/* Daily sessions use their own completion flags. Extra practice never ticks a timed block. */
+(function () {
+  const {
+    h,
+    add,
+    clear,
+    go,
+    route,
+    today,
+    todayKey,
+    dayNumber,
+    getState,
+    save,
+    onLeave,
+    tts,
+    items,
+    shuffle,
+    pick,
+    sample,
+    vocab,
+  } = window.A1;
+  const blocks = [
+    { key: "vocab", name: "Wortschatz", minutes: 5, goal: "Recall German words and articles from English.", render: recall },
+    { key: "hoeren", name: "Hören", minutes: 8, goal: "Listen for the details that change the answer.", render: listen },
+    { key: "lesen", name: "Lesen", minutes: 7, goal: "Read a note, two ads and a sign. Find the evidence.", render: read },
+    {
+      key: "schreiben",
+      name: "Schreiben",
+      minutes: 8,
+      goal: "Fill a form and write a note, or write a full message.",
+      render: write,
+    },
+    { key: "sprechen", name: "Sprechen", minutes: 7, goal: "Introduce yourself, ask, answer and make a request.", render: speak },
+  ];
+  const btn = (label, onclick, style = "primary") => h("button", { class: style, onclick }, label);
+  const small = (text) => h("p", { class: "muted small" }, text);
+  const panel = (...children) => h("div", { class: "panel stack" }, children);
+  const duration = (b) => b.minutes * 60000;
+  const format = (ms) => {
+    const seconds = Math.ceil(ms / 1000);
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  };
+  const routine = () => (today().routine ??= {});
+  const completed = (day) => blocks.filter((b) => day?.routine?.[b.key]?.done).length;
+
+  function open(block) {
+    today().currentBlock = block.key;
+    save();
+    go("daily");
+  }
+
+  function dashboard() {
+    const day = today(),
+      key = todayKey(),
+      count = completed(day);
+    const check = setInterval(() => {
+      if (todayKey() !== key) go("heute");
+    }, 1000);
+    onLeave(() => clearInterval(check));
+    const history = Object.entries(getState().days)
+      .filter(([k, d]) => +k < +key && d.routine)
+      .sort(([a], [b]) => b - a)
+      .slice(0, 7);
+    return h(
+      "div",
+      { class: "stack" },
+      h(
+        "div",
+        { class: "section-head" },
+        h("span", { class: "label" }, new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })),
+        h("h1", null, count === 5 ? "Heute erledigt. Gut gemacht!" : "Your 35-minute routine"),
+        h(
+          "div",
+          { class: "row-between" },
+          h("b", { id: "daily-progress" }, count + " of 5 complete"),
+          small("5 blocks · 35 min"),
+        ),
+        h("progress", { max: 5, value: count, "aria-label": "Daily blocks completed" }),
+      ),
+      h(
+        "ol",
+        { class: "plan routine" },
+        blocks.map((b, i) => {
+          const state = day.routine?.[b.key],
+            done = state?.done;
+          return h(
+            "li",
+            { class: done ? "done" : "", "data-block": b.key },
+            h("span", { class: "tick", "aria-hidden": "true" }, done ? "✓" : i + 1),
+            h(
+              "div",
+              null,
+              h("b", { class: "plan-title" }, b.name + " · " + b.minutes + " min"),
+              h("div", { class: "muted small" }, b.goal),
+              done ? small("Completed") : state ? h("b", { class: "mono small" }, format(state.left) + " left") : null,
+            ),
+            btn(done ? "Review" : state ? "Resume" : "Start", () => open(b), done ? "ghost" : "primary"),
+          );
+        }),
+      ),
+      small("Start any block. Leaving pauses its timer. At zero the block is complete. You can also finish early."),
+      history.length
+        ? h(
+            "details",
+            null,
+            h("summary", null, "Previous study days"),
+            history.map(([k, d]) => {
+              const date = new Date();
+              date.setDate(date.getDate() + Number(k) - dayNumber());
+              const log = d.routine;
+              const letter = log.schreiben?.letter;
+              return panel(
+                h("b", null, date.toLocaleDateString("de-DE") + " · " + completed(d) + "/5"),
+                blocks
+                  .filter((b) => log[b.key]?.done)
+                  .map((b) => b.name)
+                  .join(", "),
+                blocks.map((b) => (log[b.key]?.notes ? h("p", null, b.name + " · " + log[b.key].notes) : null)),
+                letter && log.schreiben[letter]?.text ? h("p", { class: "doc" }, log.schreiben[letter].text) : null,
+                log.vocab?.missed?.length
+                  ? small(
+                      "Review · " +
+                        window.A1_VOCAB.filter((w) => log.vocab.missed.includes(w.id))
+                          .map(vocab.germanFull)
+                          .join(", "),
+                    )
+                  : null,
+              );
+            }),
+          )
+        : null,
+    );
+  }
+
+  function session(main) {
+    const block = blocks.find((b) => b.key === today().currentBlock);
+    if (!block) {
+      go("heute");
+      return;
+    }
+    const key = todayKey(),
+      all = routine();
+    const state = (all[block.key] ??= { left: duration(block) });
+    // Store remaining time on pause. While mounted, calculate from a deadline to avoid interval drift.
+    let deadline = state.done ? null : Date.now() + state.left;
+    let leaving = false;
+    const time = h("b", { class: "timer", role: "timer", "aria-label": block.name + " remaining" });
+    const progress = h("progress", { max: duration(block), "aria-label": block.name + " elapsed" });
+    const status = h("span", { role: "status", class: "small" });
+    const toggle = btn("Pause", () => (deadline === null ? resume() : pause()), "ghost");
+    const complete = btn("Finish early", () => finish(false), "ghost");
+    const actions = h("div", { class: "row" });
+    const next = () => blocks.find((b) => !all[b.key]?.done);
+    const content = block.render(state);
+    function finish(expired) {
+      if (state.done) return;
+      if (!expired) state.left = Math.max(0, deadline === null ? state.left : deadline - Date.now());
+      else state.left = 0;
+      deadline = null;
+      state.done = true;
+      save();
+      controls();
+    }
+    function controls() {
+      toggle.hidden = complete.hidden = Boolean(state.done);
+      toggle.textContent = deadline === null ? "Resume" : "Pause";
+      status.textContent = state.done
+        ? state.left
+          ? "Finished early"
+          : "Time’s up · complete"
+        : deadline === null
+          ? "Paused"
+          : "";
+      clear(actions);
+      if (state.done) {
+        const target = next();
+        add(
+          actions,
+          btn(target ? "Next · " + target.name : "See today’s progress", () => (target ? open(target) : go("heute"))),
+          btn(
+            "Undo completion",
+            () => {
+              state.done = false;
+              if (!state.left) state.left = duration(block);
+              save();
+              controls();
+            },
+            "ghost",
+          ),
+        );
+      }
+      tick();
+    }
+    function pause() {
+      if (deadline === null) return;
+      state.left = Math.max(0, deadline - Date.now());
+      deadline = null;
+      if (!state.left) return finish(true);
+      save();
+      controls();
+    }
+    function resume() {
+      deadline = Date.now() + state.left;
+      controls();
+    }
+    function tick() {
+      if (!leaving && todayKey() !== key) {
+        leaving = true;
+        go("heute");
+        return;
+      }
+      const left = deadline === null ? state.left : Math.max(0, deadline - Date.now());
+      if (deadline !== null && left === 0) return finish(true);
+      time.textContent = format(left);
+      progress.value = duration(block) - left;
+    }
+    add(
+      clear(main),
+      h(
+        "div",
+        { class: "stack-lg" },
+        h(
+          "div",
+          { class: "daily-clock stack-sm" },
+          h(
+            "div",
+            { class: "row-between" },
+            btn("← Heute", () => go("heute"), "quiet"),
+            time,
+            toggle,
+          ),
+          progress,
+          h("div", { class: "row-between" }, status, complete),
+          actions,
+        ),
+        h(
+          "div",
+          { class: "section-head" },
+          h("span", { class: "label" }, "Daily routine · " + block.minutes + " min"),
+          h("h1", null, block.name),
+          small(block.goal),
+        ),
+        content,
+        btn("Back to Heute", () => go("heute"), "ghost"),
+      ),
+    );
+    controls();
+    save();
+    document.body.classList.add("in-daily");
+    const interval = setInterval(tick, 250);
+    window.addEventListener("pagehide", pause);
+    onLeave(() => {
+      leaving = true;
+      clearInterval(interval);
+      window.removeEventListener("pagehide", pause);
+      document.body.classList.remove("in-daily");
+      pause();
+    });
+  }
+
+  function notes(state, label, field = "notes") {
+    const input = h("textarea", {
+      rows: 3,
+      maxlength: 1500,
+      spellcheck: "false",
+      oninput: (e) => {
+        state[field] = e.target.value;
+        save();
+      },
+    });
+    input.value = state[field] || "";
+    return h("label", { class: "field" }, label, input);
+  }
+
+  function recall(state) {
+    const deck = window.A1_VOCAB;
+    const cards = getState().cards;
+    const rank = (w) =>
+      cards[w.id]?.due <= dayNumber() ? (cards[w.id].lapses ? 0 : 1) : cards[w.id]?.lapses ? 2 : cards[w.id] ? 4 : 3;
+    state.queue ??= shuffle(deck)
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, 40)
+      .map((w) => w.id);
+    state.missed ??= [];
+    const card = h("div");
+    function show() {
+      const word = deck.find((w) => w.id === state.queue[0]);
+      if (!word) {
+        add(clear(card), panel("Set complete. Use the remaining time to say a sentence with each difficult word."));
+        return;
+      }
+      const answer = h(
+        "div",
+        { hidden: true, class: "stack" },
+        h("h2", null, vocab.germanFull(word)),
+        word.pl ? "Plural · die " + word.pl : null,
+        h("p", null, word.ex),
+        window.A1.speakButton(word.ex),
+        h(
+          "div",
+          { class: "row" },
+          btn("Again", () => rate("again"), "ghost"),
+          btn("Recalled", () => rate("good")),
+        ),
+      );
+      function rate(grade) {
+        state.queue.shift();
+        if (grade === "again") {
+          if (!state.missed.includes(word.id)) state.missed.push(word.id);
+          state.queue.splice(3, 0, word.id);
+        }
+        // Extra recall of an early or over-limit card should not advance its schedule.
+        if (cards[word.id] ? grade === "again" || cards[word.id].due <= dayNumber() : vocab.summary().newLeft)
+          vocab.grade(word, grade);
+        save();
+        show();
+      }
+      add(
+        clear(card),
+        panel(
+          h("span", { class: "label" }, "English → German"),
+          h("h2", null, word.en),
+          small("Say the word with its article. Use it in a sentence."),
+          btn("Show German", (e) => {
+            e.currentTarget.hidden = true;
+            answer.hidden = false;
+          }),
+          answer,
+        ),
+        state.missed.length
+          ? h(
+              "details",
+              null,
+              h("summary", null, "Difficult words · " + state.missed.length),
+              state.missed.map((id) => h("p", null, vocab.germanFull(deck.find((w) => w.id === id)))),
+            )
+          : null,
+      );
+    }
+    show();
+    return card;
+  }
+
+  // Keep the same prompts across pauses. Reserved exam content is never part of these pools.
+  function draw(state, key, pool) {
+    const s = getState();
+    const seen = (s.exposed ??= {});
+    const rank = (x) => (!seen[x.id] && s.seen[x.id] === undefined ? 0 : s.seen[x.id] === 0 ? 1 : 2);
+    const item = pool.find((x) => x.id === state[key]) || shuffle(pool).sort((a, b) => rank(a) - rank(b))[0];
+    state[key] = item.id;
+    seen[item.id] = true;
+    return item;
+  }
+
+  function activity(state, skill, item, teil, render) {
+    const draft = (state[item.id] ??= {});
+    const title = blocks.find((b) => b.key === skill).name + " Teil " + teil;
+    const task = render({
+      exam: false,
+      draft,
+      onAnswer(ok, points = Number(ok), max = 1) {
+        // Reopening a draft or revising it shouldn't count as another first attempt.
+        if (draft.logged) return;
+        draft.count = (draft.count || 0) + 1;
+        draft.points = (draft.points || 0) + points;
+        const s = getState();
+        const stats = ((s.practice ??= {})[title] ??= { points: 0, max: 0, attempts: 0 });
+        stats.attempts++;
+        stats.points += points;
+        stats.max += max;
+        if (skill === "schreiben" || draft.count === task.max) {
+          draft.logged = true;
+          s.seen[item.id] = Number(skill === "schreiben" ? ok : draft.points === task.max);
+          (s.firstScores ??= {})[item.id] ??= { points: draft.points, max: task.max, mode: "Practice", at: Date.now() };
+        }
+        window.A1.recordSkill(skill, ok);
+      },
+    });
+    return panel(h("span", { class: "label" }, title), task.el);
+  }
+
+  function listen(state) {
+    const bank = window.A1_EXAM_HL;
+    return [
+      notes(state, "Who, when and where? Note the first suggestion and the final decision."),
+      [1, 2, 3].map((teil) => {
+        const item = draw(state, "clip" + teil, bank["hoeren" + teil]);
+        return activity(state, "hoeren", item, teil, (o) => items.hoeren(item, teil, o));
+      }),
+      small("Check the transcripts. Which word changed the answer? Add it to your notes."),
+    ];
+  }
+
+  function read(state) {
+    const tasks = [1, 2, 3].map((teil) => {
+      const item = draw(state, "text" + teil, window.A1_EXAM_HL["lesen" + teil]);
+      let text = item;
+      if (teil === 1) {
+        state.order ??= shuffle(item.statements.map((_, i) => i));
+        text = { ...item, statements: state.order.map((i) => item.statements[i]) };
+      }
+      return activity(state, "lesen", item, teil, (o) => items.lesen(text, teil, o));
+    });
+    return [
+      small("Copy the words that prove each answer. Look for differences in dates, prices and opening times."),
+      tasks,
+      notes(state, "Evidence from the texts · one paraphrase or time restriction"),
+    ];
+  }
+
+  function write(state) {
+    const bank = window.A1_EXAM_SS;
+    const formDay = dayNumber() % 2 === 0;
+    const message = draw(state, "letter", bank.schreiben2);
+    const tasks = [];
+    if (formDay) {
+      const form = draw(state, "form", bank.schreiben1);
+      tasks.push(activity(state, "schreiben", form, 1, (o) => items.form(form, o)));
+    }
+    return [
+      small(
+        formDay
+          ? "Complete five fields, then write a short note."
+          : "Write from scratch. Give each point its own sentence, then check your greeting and closing.",
+      ),
+      tasks,
+      activity(state, "schreiben", message, 2, (o) => items.message(message, o)),
+    ];
+  }
+
+  function speak(state) {
+    const bank = window.A1_EXAM_SS;
+    const formal = dayNumber() % 2 === 0;
+    const themes = bank.sprechen2.filter((t) => Boolean(t.formal) === formal);
+    state.theme ??= pick(themes).thema;
+    const theme = themes.find((t) => t.thema === state.theme);
+    state.words ??= sample(theme.cards, 2).map((c) => c.word);
+    const [mine, partner] = state.words.map((w) => theme.cards.find((c) => c.word === w));
+    const cards = bank.sprechen3.filter((c) => formal || c.alt);
+    state.cards ??= sample(cards, 2).map((c) => c.id);
+    const [request, other] = state.cards.map((id) => cards.find((c) => c.id === id));
+    state.spell ??= pick(["Kreuzberg", "Grünewald", "Friedrichstraße", "Wedding", "Zürich", "Müller", "Schöneberg"]);
+    state.number ??= pick(["Postleitzahl", "Hausnummer", "Telefonnummer"]);
+    const register = formal ? "Sie" : "du";
+    const hear = (label, text) =>
+      btn(
+        label,
+        async (e) => {
+          const b = e.currentTarget;
+          b.disabled = true;
+          const ok = await tts.speak(text, { voice: "m" });
+          b.disabled = false;
+          b.textContent = ok ? label : "Audio failed · retry";
+        },
+        "ghost",
+      );
+    return [
+      small("Use " + register + " today. Speak before checking any sample. Twice a week, ask someone to change the questions."),
+      window.A1.recorder(),
+      panel(
+        h("h2", null, "1 · Sich vorstellen"),
+        bank.sprechen1.keywords.join(" · "),
+        "Buchstabieren Sie bitte „" + state.spell + "“. Wie ist Ihre " + state.number + "?",
+        small("Use a made-up number for practice."),
+      ),
+      panel(
+        h("h2", null, "2 · " + theme.thema),
+        "Ask a question with „" + mine.word + "“. Then answer your partner.",
+        hear("Hear question", partner.q),
+      ),
+      panel(
+        h("h2", null, "3 · Eine Bitte"),
+        h("div", { class: "emoji-card", role: "img", "aria-label": request.label }, request.icon),
+        "Make a request. Respond to your partner’s reply, then handle a new request.",
+        window.A1.practice.followUp(),
+        hear("Hear request", formal ? other.request : other.alt),
+      ),
+      h(
+        "details",
+        { class: "panel" },
+        h("summary", null, "Compare after speaking"),
+        h("p", null, mine.q),
+        h("p", null, partner.q + " " + partner.a),
+        h("p", null, formal ? request.request : request.alt),
+        h("p", null, formal ? other.request + " " + other.response : other.alt + " Ja, gern."),
+      ),
+      notes(state, "One correction from your recording or partner"),
+    ];
+  }
+
+  route("daily", session);
+  window.A1.daily = { dashboard };
+})();

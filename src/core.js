@@ -212,7 +212,7 @@
     const active = (d) => {
       const entry = state.days[String(d)];
 
-      return entry && (entry.reviews > 0 || entry.answered > 0);
+      return entry && (entry.reviews > 0 || entry.answered > 0 || Object.values(entry.routine || {}).some(b => b.done));
     };
 
     if (!active(day)) day -= 1;
@@ -478,10 +478,11 @@
     cleanup = [];
 
     const name = current();
+    const section = name === "daily" ? "heute" : name;
     const main = document.getElementById("main");
 
     document.querySelectorAll(".tabs a, .guide-link").forEach((a) => {
-      if (a.getAttribute("href") === "#" + name) {
+      if (a.getAttribute("href") === "#" + section) {
         a.setAttribute("aria-current", "page");
         a.scrollIntoView({ block: "nearest", inline: "nearest" });
       } else {
@@ -491,8 +492,8 @@
 
     const picker = document.getElementById("section-picker");
     if (picker) {
-      picker.value = name;
-      picker.onchange = () => { const choice = picker.value; picker.value = name; go(choice); };
+      picker.value = section;
+      picker.onchange = () => { const choice = picker.value; picker.value = section; go(choice); };
     }
     clear(main);
     routes[name](main);

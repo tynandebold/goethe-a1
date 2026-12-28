@@ -58,19 +58,21 @@
     const days = daysUntil(s.settings.examDate);
     const mock = window.A1.mock.lastMock();
     const mockFresh = mock && Date.now() - mock.at < 7 * 86400000;
-    const reviewCount = v.due + v.newLeft;
-
-    const plan = h(
-      "ol",
-      { class: "plan" },
-      planItem(t.tasks.vocab, reviewCount ? `Wortschatz · ${reviewCount} cards` : "Wortschatz · all caught up", `${v.due} due for review, ${v.newLeft} new. About ${Math.max(5, Math.round(reviewCount * 0.4))} minutes.`, "Review", () => go("wortschatz", (m) => window.A1.vocab.startReview(m))),
+    const papers = days === null || days < 0 ? null : h("div",{class:"panel stack-sm"},
+      h("b",null,"Fresh papers · exam countdown"),
+      [14,7].map((offset,i)=>{
+        const date=new Date(s.settings.examDate+"T12:00:00");
+        date.setDate(date.getDate()-offset);
+        return h("a",{href:"https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/sd_1_uebungssatz0"+(i+1)+".pdf",target:"_blank",rel:"noopener"},
+          "Übungssatz 0"+(i+1)+" · "+date.toLocaleDateString("de-DE")+(days===offset?" · today":days<offset?" · use if still unseen":""));
+      }),
+      h("a",{href:"#hoeren"},"Open Hören for the matching recordings"));
+    const extras = h("ul", {class:"plan extras"},
+      planItem(mockFresh, "Weekly · full mock exam", mock ? `Last one: ${mock.total}/100 on ${new Date(mock.at).toLocaleDateString("de-DE")}.` : "Take one now for a baseline, then once a week.", "Start", () => go("probe")),
       g.next ? planItem(t.tasks.grammar, `Grammatik · ${g.next.title}`, "Read the one-page lesson, then the 10-question drill.", "Open", () => go("grammatik", (m) => window.A1.grammar.renderLesson(m, g.next))) : planItem(true, "Grammatik · all lessons mastered", "Redo any lesson to stay sharp.", "Open", () => go("grammatik")),
-      planItem(t.tasks[skill.key], `${skill.name} practice`, skill.task, "Practice", () => go(skill.route)),
       planItem(t.tasks.zahlen, "Zahlen drill · 10 items", "Hear numbers, times or prices and type them. 3 minutes.", "Drill", () => go("zahlen")),
-      planItem(mockFresh, "Weekly · full mock exam", mock ? `Last one: ${mock.total}/100 on ${new Date(mock.at).toLocaleDateString("de-DE")}.` : "Take one now for a baseline, then once a week.", "Start", () => go("probe"))
+      planItem(false, "Extra practice · "+skill.name,skill.task,"Open",()=>go(skill.route))
     );
-
-    const doneCount = ["vocab", "grammar", skill.key, "zahlen"].filter((k) => t.tasks[k]).length;
     const score = est.total;
 
     const readiness = h(
@@ -114,15 +116,11 @@
       h(
         "div",
         { class: "stack-lg" },
-        h(
-          "div",
-          { class: "section-head" },
-          h("span", { class: "label" }, new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })),
-          h("h1", null, doneCount >= 4 ? "Heute erledigt. Gut gemacht!" : "Your session for today"),
-          h("p", { class: "muted" }, "About 30 to 40 minutes. Four short blocks every day beat one long session a week. Do them in order.")
-        ),
+        window.A1.daily.dashboard(),
+        h("h2",null,"Weekly mock & extras"),
+        extras,
+        papers,
         facts,
-        plan,
         readiness,
         h("details", {class:"panel"}, h("summary", null, "Practice by task · separate from mocks"),
           SKILLS.map(({key,name}) => h("p", null, name + " · " + (s.skills[key]?.total || 0) + " responses")),

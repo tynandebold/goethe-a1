@@ -6,7 +6,7 @@
   const KEYS = "abc";
 
   // A single question: options a/b/c (vertical) or Richtig/Falsch (inline).
-  function question({ prompt, options, correct, kind, exam, onAnswer }) {
+  function question({ prompt, options, correct, kind, exam, onAnswer, draft, index=0 }) {
     const isRF = kind === "rf";
     const labels = isRF ? ["Richtig", "Falsch"] : options;
     const correctIdx = isRF ? (correct ? 0 : 1) : correct;
@@ -23,6 +23,7 @@
             if (locked) return;
 
             picked = idx;
+            if (draft) (draft.choices ??= [])[index]=idx;
             buttons.forEach((b, j) => {
               b.classList.toggle("selected", j === idx);
               b.setAttribute("aria-pressed", String(j === idx));
@@ -63,6 +64,10 @@
       feedback
     );
 
+    if (draft?.choices?.[index] != null) {
+      picked=draft.choices[index];
+      reveal();
+    }
     return { el, max: 1, score: () => (picked === correctIdx ? 1 : 0), reveal, answer: () => ({prompt, chosen: labels[picked] ?? "—", expected: labels[correctIdx]}), answered: () => picked !== null };
   }
 
@@ -151,8 +156,13 @@
     const after = h("div");
     const q =
       teil === 2
-        ? question({ prompt: item.statement, correct: item.answer, kind: "rf", exam, onAnswer: done })
-        : question({ prompt: item.intro, options: item.options, correct: item.answer, exam, onAnswer: done });
+        ? question({ prompt: item.statement, correct: item.answer, kind: "rf", exam, onAnswer: done, draft: opts.draft })
+        : question({ prompt: item.intro, options: item.options, correct: item.answer, exam, onAnswer: done, draft: opts.draft });
+
+    if (q.answered()) {
+      p.unlock();
+      practiceFooter(after,lines,item.en);
+    }
 
     function done(ok) {
       p.unlock();
@@ -193,10 +203,10 @@
     };
 
     if (teil === 1) {
-      qs = item.statements.map((st) => question({ prompt: st.s, correct: st.answer, kind: "rf", exam, onAnswer: onEach }));
+      qs = item.statements.map((st,index) => question({ index, prompt: st.s, correct: st.answer, kind: "rf", exam, onAnswer: onEach, draft:opts.draft }));
       body = [h("span", { class: "label" }, item.kind || "Text"), h("div", { class: "doc" }, item.text), h("div", { class: "stack" }, qs.map((q) => q.el))];
     } else if (teil === 2) {
-      const pickAd = question({ prompt: null, options: ["Anzeige a", "Anzeige b"], correct: item.answer === "a" ? 0 : 1, exam, onAnswer: onEach });
+      const pickAd = question({ prompt: null, options: ["Anzeige a", "Anzeige b"], correct: item.answer === "a" ? 0 : 1, exam, onAnswer: onEach, draft:opts.draft });
 
       qs = [pickAd];
       body = [
@@ -205,12 +215,14 @@
         pickAd.el,
       ];
     } else {
-      const q = question({ prompt: item.statement, correct: item.answer, kind: "rf", exam, onAnswer: onEach });
+      const q = question({ prompt: item.statement, correct: item.answer, kind: "rf", exam, onAnswer: onEach, draft:opts.draft });
 
       qs = [q];
       body = [h("span", { class: "label" }, item.where), h("div", { class: "sign" }, item.sign), q.el];
     }
 
+    answeredCount=qs.filter(q=>q.answered()).length;
+    if (answeredCount===qs.length) practiceFooter(after,null,item.en);
     const el = h("div", { class: "stack" }, body, after);
 
     return {
@@ -251,18 +263,26 @@
       let control;
       let value = () => "";
 
+      const initial=opts.draft?.fields?.[idx] || "";
+      function storeField(text) {
+        if (!opts.draft) return;
+        (opts.draft.fields ??= {})[idx]=text;
+        window.A1.save();
+      }
       if (f.choices) {
-        let chosen = null;
+        let chosen = initial;
         const btns = f.choices.map((c) =>
           h(
             "button",
             {
-              class: "ghost",
+              class: initial===c?"ghost selected":"ghost",
+              "aria-pressed":String(initial===c),
               type: "button",
               onclick: () => {
                 if (checked) return;
 
                 chosen = c;
+                storeField(c);
                 btns.forEach((b) => {
                   b.classList.toggle("selected", b.textContent === c);
                   b.setAttribute("aria-pressed",String(b.textContent===c));
@@ -277,6 +297,8 @@
         value = () => chosen || "";
       } else {
         control = h("input", { id: `${item.id}-f${idx}`, type: "text", autocomplete: "off", spellcheck: "false" });
+        control.value=initial;
+        control.addEventListener("input",()=>storeField(control.value));
         value = () => control.value;
       }
 
@@ -338,6 +360,10 @@
       after
     );
 
+    if (opts.draft?.logged) {
+      reveal();
+      checkBtn.disabled=true;
+    }
     return { el, max: 5, score, reveal, answers: () => rows.map(r => ({prompt:r.f.label, chosen:r.value(), expected:r.f.answer[0]})) };
   }
 
@@ -361,27 +387,37 @@
     const area = h("textarea", { id: `${item.id}-text`, spellcheck: "false", "aria-label": "Ihre Nachricht", placeholder: opts.strict ? "" : item.formal ? "Sehr geehrte Frau ... / Sehr geehrter Herr ..." : "Liebe ... / Lieber ... / Hallo ..." });
     const count = h("span", { class: "label" }, "0 words");
     const after = h("div");
-    const pointScores = item.points.map(() => null);
-    let formScore = null;
+    const pointScores = opts.draft?.ratings || item.points.map(() => null);
+    let formScore = opts.draft?.formScore ?? null;
     let revealed = false;
 
     area.addEventListener("input", () => {
+      if (opts.draft) {
+        opts.draft.text=area.value;
+        window.A1.save();
+      }
       const n = wordCount(area.value);
 
       count.textContent = `${n} words${n < 30 ? " · aim for about 30" : ""}`;
     });
 
-    function scoreButtons(options, onPick) {
+    function scoreButtons(options, onPick, selected) {
       const btns = options.map(([label, value]) =>
         h(
           "button",
           {
-            class: "ghost",
+            class: value===selected?"ghost selected":"ghost",
+            disabled:opts.draft?.logged,
             type: "button",
             onclick: () => {
               btns.forEach((b) => b.classList.remove("selected"));
               btns[options.findIndex((o) => o[1] === value)].classList.add("selected");
               onPick(value);
+              if(opts.draft) {
+                opts.draft.ratings=pointScores;
+                opts.draft.formScore=formScore;
+                window.A1.save();
+              }
             },
           },
           label
@@ -413,8 +449,8 @@
             { class: "panel stack" },
             h("span", { class: "label" }, "Score yourself like the examiner (10 points)"),
             h("p", { class: "small muted" }, "Each content point: 3 if clearly answered and understandable, 1.5 if partly or hard to understand, 0 if missing. Plus 1 point for greeting, closing and a fitting form of address."),
-            item.points.map((pt, idx) => h("div", { class: "stack-sm" }, h("b", null, `${idx + 1}. ${pt}`), scoreButtons([["3", 3], ["1.5", 1.5], ["0", 0]], (v) => (pointScores[idx] = v)))),
-            h("div", { class: "stack-sm" }, h("b", null, "Greeting, closing, form of address"), scoreButtons([["1", 1], ["0.5", 0.5], ["0", 0]], (v) => (formScore = v)))
+            item.points.map((pt, idx) => h("div", { class: "stack-sm" }, h("b", null, `${idx + 1}. ${pt}`), scoreButtons([["3", 3], ["1.5", 1.5], ["0", 0]], (v) => (pointScores[idx] = v), pointScores[idx]))),
+            h("div", { class: "stack-sm" }, h("b", null, "Greeting, closing, form of address"), scoreButtons([["1", 1], ["0.5", 0.5], ["0", 0]], (v) => (formScore = v), formScore))
           ),
           h("div", { class: "panel stack-sm" }, h("div", { class: "row-between" }, h("span", { class: "label" }, "Model answer"), speakButton(item.sample)), h("div", { class: "doc" }, item.sample)),
           item.phrases ? h("div", { class: "panel stack-sm" }, h("span", { class: "label" }, "Useful phrases"), h("ul", { style: { margin: 0, paddingLeft: "20px" } }, item.phrases.map((p) => h("li", null, p)))) : null,
@@ -434,6 +470,7 @@
               if (!revealed) {
                 reveal();
                 doneBtn.textContent = "Save my score";
+                if(opts.draft) { opts.draft.revealed=true; window.A1.save(); }
 
                 return;
               }
@@ -465,6 +502,18 @@
       after
     );
 
+    if (opts.draft?.text) {
+      area.value=opts.draft.text;
+      count.textContent=wordCount(area.value)+" words";
+    }
+    if(opts.draft?.revealed) {
+      reveal();
+      doneBtn.textContent="Save my score";
+    }
+    if(opts.draft?.logged) {
+      doneBtn.disabled=true;
+      doneBtn.textContent="Saved: "+opts.draft.points+"/10";
+    }
     return { el, text: () => area.value, max: 10, score, reveal, complete: () => !pointScores.includes(null) && formScore !== null };
   }
 
