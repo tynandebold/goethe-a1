@@ -131,7 +131,7 @@
       }
 
       const ex = items[i];
-      const feedback = h("div");
+      const feedback = h("div",{role:"status"});
       const nextBtn = h("button", { class: "primary", hidden: true, onclick: () => { i += 1; show(); } }, i + 1 === items.length ? "See score" : "Next →");
       let answered = false;
 
@@ -159,7 +159,7 @@
 
       if (ex.type === "fill") {
         const [before, after] = ex.q.split("___");
-        const input = h("input", { id: `fill-${i}`, type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", style: { width: "auto", minWidth: "140px", display: "inline-block", fontFamily: "var(--font-mono)" } });
+        const input = h("input", { "aria-label": ex.q, id: `fill-${i}`, type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", style: { width: "auto", minWidth: "140px", display: "inline-block", fontFamily: "var(--font-mono)" } });
         const check = () => {
           if (answered) return;
 
@@ -168,6 +168,9 @@
           input.classList.add(ok ? "ok" : "bad");
           input.disabled = true;
           resolve(ok, ex.answer[0]);
+          if (ok && ex.answer[0] === "Ihr" && input.value.trim() !== "Ihr") {
+            add(body, h("p", {role:"status"}, "For formal address, capitalize Ihr."));
+          }
         };
 
         input.addEventListener("keydown", (e) => {
@@ -191,7 +194,8 @@
         );
         setTimeout(() => input.focus(), 30);
       } else {
-        const buttons = ex.options.map((opt, idx) =>
+        const order = shuffle(ex.options.map((_, i) => i));
+        const buttons = order.map((original, idx) =>
           h(
             "button",
             {
@@ -202,16 +206,16 @@
                 buttons.forEach((b, j) => {
                   b.disabled = true;
 
-                  if (j === ex.answer) b.classList.add("correct");
+                  if (order[j] === ex.answer) b.classList.add("correct");
                 });
 
-                if (idx !== ex.answer) buttons[idx].classList.add("wrong");
+                if (original !== ex.answer) buttons[idx].classList.add("wrong");
 
-                resolve(idx === ex.answer, ex.options[ex.answer]);
+                resolve(original === ex.answer, ex.options[ex.answer]);
               },
             },
             h("span", { class: "key" }, "abc"[idx]),
-            opt
+            ex.options[original]
           )
         );
 

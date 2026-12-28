@@ -18,7 +18,7 @@
   --ink-2: #4a535c;
   --rule: #d5dad8;
   --rule-strong: #9aa3a8;
-  --signal: #e0561b;
+  --signal: #bd410c;
   --signal-soft: #fbe6dc;
   --ok: #1d7a46;
   --ok-soft: #e1f2e8;
@@ -538,6 +538,23 @@ details summary { cursor: pointer; font-family: var(--font-mono); font-size: 14p
   font-size: 16px;
 }
 
+#section-picker { display:none; }
+@media(max-width:700px) {
+  #section-picker { display:block; width:100%; margin-bottom:8px; }
+  .tabs { display:none; }
+}
+.in-exam .top { position:static; }
+.exam-clock, .audio-progress:not(:empty) { position:sticky; top:0; z-index:4; background:var(--panel); padding:12px; }
+.audio-progress:not(:empty) { top:58px; z-index:3; border-bottom:1px solid var(--rule); }
+.in-exam section, .in-exam .panel { scroll-margin-top:155px; }
+.listening { outline:2px solid var(--signal); }
+audio { max-width:100%; }
+.exam-jump { position:sticky; top:58px; background:var(--panel); z-index:3; padding-block:6px; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline:3px solid var(--der); outline-offset:3px; }
+button[aria-pressed=true] { box-shadow:inset 4px 0 var(--ink); border-color:var(--ink); }
+summary { cursor:pointer; }
+.doc, .feedback { overflow-wrap:anywhere; }
+
 </style>
 </head>
 <body>
@@ -550,6 +567,13 @@ details summary { cursor: pointer; font-family: var(--font-mono); font-size: 14p
         <a class="guide-link" href="#pruefung"><span class="long">Exam guide &amp; settings</span><span class="short">Guide</span></a>
       </div>
     </div>
+    <select id="section-picker" aria-label="Choose section">
+      <option value="heute">Heute</option><option value="wortschatz">Wortschatz</option>
+      <option value="grammatik">Grammatik</option><option value="hoeren">Hören</option>
+      <option value="lesen">Lesen</option><option value="schreiben">Schreiben</option>
+      <option value="sprechen">Sprechen</option><option value="zahlen">Zahlen</option>
+      <option value="probe">Probeprüfung</option><option value="pruefung">Guide</option>
+    </select>
     <nav class="tabs" aria-label="Sections">
       <a href="#heute">Heute</a>
       <a href="#wortschatz">Wortschatz</a>
@@ -697,7 +721,7 @@ window.A1_VOCAB = [
   { id: "fisch", t: "essen", de: "Fisch", g: "m", pl: "Fische", en: "fish", ex: "Heute gibt es Fisch mit Reis.", exEn: "Today there is fish with rice." },
   { id: "haehnchen", t: "essen", de: "Hähnchen", g: "n", pl: "Hähnchen", en: "chicken (food)", ex: "Ich nehme das Hähnchen mit Salat.", exEn: "I'll have the chicken with salad." },
   { id: "ei", t: "essen", de: "Ei", g: "n", pl: "Eier", en: "egg", ex: "Zum Frühstück esse ich zwei Eier.", exEn: "I eat two eggs for breakfast." },
-  { id: "milch", t: "essen", de: "Milch", g: "f", pl: "", en: "milk", ex: "Trinkst du Kaffee mit Milch?", exEn: "Do you drink coffee with milk?" },
+  { id: "milch", t: "essen", de: "Milch", g: "f", pl: "", pluralUse: "Usually singular", en: "milk", ex: "Trinkst du Kaffee mit Milch?", exEn: "Do you drink coffee with milk?" },
   { id: "kaffee", t: "essen", de: "Kaffee", g: "m", pl: "", en: "coffee", ex: "Einen Kaffee, bitte.", exEn: "A coffee, please." },
   { id: "tee", t: "essen", de: "Tee", g: "m", pl: "Tees", en: "tea", ex: "Ich trinke lieber Tee.", exEn: "I prefer to drink tea." },
   { id: "wasser", t: "essen", de: "Wasser", g: "n", pl: "", en: "water", ex: "Ein Glas Wasser, bitte.", exEn: "A glass of water, please." },
@@ -705,7 +729,7 @@ window.A1_VOCAB = [
   { id: "bier", t: "essen", de: "Bier", g: "n", pl: "Biere", en: "beer", ex: "Wir kaufen ein Bier im Späti.", exEn: "We're buying a beer at the corner store." },
   { id: "wein", t: "essen", de: "Wein", g: "m", pl: "Weine", en: "wine", ex: "Möchten Sie Rotwein oder Weißwein?", exEn: "Would you like red wine or white wine?" },
   { id: "cola", t: "essen", de: "Cola", g: "f", pl: "Colas", en: "cola", ex: "Eine Cola, bitte.", exEn: "A cola, please." },
-  { id: "obst", t: "essen", de: "Obst", g: "n", pl: "", en: "fruit", ex: "Ich esse jeden Tag Obst.", exEn: "I eat fruit every day." },
+  { id: "obst", t: "essen", de: "Obst", g: "n", pl: "", pluralUse: "No plural in this sense", en: "fruit", ex: "Ich esse jeden Tag Obst.", exEn: "I eat fruit every day." },
   { id: "gemuese", t: "essen", de: "Gemüse", g: "n", pl: "", en: "vegetables", ex: "Auf dem Markt kaufe ich Gemüse.", exEn: "I buy vegetables at the market." },
   { id: "apfel", t: "essen", de: "Apfel", g: "m", pl: "Äpfel", en: "apple", ex: "Ein Kilo Äpfel, bitte.", exEn: "A kilo of apples, please." },
   { id: "banane", t: "essen", de: "Banane", g: "f", pl: "Bananen", en: "banana", ex: "Die Bananen kosten 1,50 Euro.", exEn: "The bananas cost 1.50 euros." },
@@ -1100,7 +1124,7 @@ window.A1_VOCAB = [
   { id: "dezember", t: "zeit", de: "Dezember", g: "m", pl: "", en: "December", ex: "Die Prüfung ist am 15. Dezember.", exEn: "The exam is on December 15th." },
   { id: "jahreszeit", t: "zeit", de: "Jahreszeit", g: "f", pl: "Jahreszeiten", en: "season", ex: "Welche Jahreszeit magst du am liebsten?", exEn: "Which season do you like best?" },
   { id: "fruehling", t: "zeit", de: "Frühling", g: "m", pl: "", en: "spring", ex: "Im Frühling blühen die Blumen.", exEn: "The flowers bloom in spring." },
-  { id: "sommer", t: "zeit", de: "Sommer", g: "m", pl: "", en: "summer", ex: "Im Sommer gehen wir oft an den See.", exEn: "In summer we often go to the lake." },
+  { id: "sommer", t: "zeit", de: "Sommer", g: "m", pl: "Sommer", en: "summer", ex: "Im Sommer gehen wir oft an den See.", exEn: "In summer we often go to the lake." },
   { id: "herbst", t: "zeit", de: "Herbst", g: "m", pl: "", en: "fall, autumn", ex: "Im Herbst ist es windig.", exEn: "It's windy in the fall." },
   { id: "winter", t: "zeit", de: "Winter", g: "m", pl: "", en: "winter", ex: "Der Winter in Berlin ist lang.", exEn: "Winter in Berlin is long." },
   { id: "datum", t: "zeit", de: "Datum", g: "n", pl: "Daten", en: "date (calendar)", ex: "Welches Datum ist heute?", exEn: "What is today's date?" },
@@ -1291,6 +1315,95 @@ window.A1_VOCAB = [
   { id: "wie-gehts", t: "basis", de: "Wie geht's?", en: "How are you?", note: "formal: Wie geht es Ihnen?", ex: "Hallo Tom, wie geht's?", exEn: "Hi Tom, how's it going?" },
 ];
 
+// Short production prompts for exam instructions, errands and conversations.
+for (const [de,en,ex,exEn] of [
+  ["abgeben","hand in","Geben Sie das Formular hier ab.","Hand in the form here."],
+  ["abholen","pick up","Ich hole dich um vier ab.","I'll pick you up at four."],
+  ["Achtung","attention, watch out","Achtung, der Zug fährt ab!","Watch out, the train is leaving!"],
+  ["anbieten","offer","Darf ich Ihnen Tee anbieten?","May I offer you tea?"],
+  ["ausmachen","switch off","Mach bitte das Radio aus.","Please turn off the radio."],
+  ["bedeuten","mean","Was bedeutet dieses Schild?","What does this sign mean?"],
+  ["bekommen","receive, get","Wann bekomme ich den Schlüssel?","When do I get the key?"],
+  ["bisschen","a little (ein bisschen)","Ich verstehe ein bisschen Deutsch.","I understand a little German."],
+  ["bitten","ask for, request","Ich bitte um eine Antwort.","I request a reply."],
+  ["dann","then","Erst essen wir, dann gehen wir.","First we eat, then we go."],
+  ["ab","from, starting at","Ab Montag habe ich Urlaub.","I'm on holiday from Monday."],
+  ["allein","alone","Ich fahre allein nach Bonn.","I'm going to Bonn alone."],
+  ["anklicken","click on","Klicken Sie das Bild an.","Click the picture."],
+  ["anmachen","turn on","Mach bitte das Licht an.","Turn on the light, please."],
+  ["aussehen","look, appear","Wie sieht Ihr Koffer aus?","What does your suitcase look like?"],
+  ["ausziehen","take off, move out","Wir ziehen im Mai aus.","We are moving out in May."],
+  ["beginnen","begin","Wann beginnt die Pause?","When does the break start?"],
+  ["beide","both","Beide Kinder sind krank.","Both children are sick."],
+  ["benutzen","use","Darf ich Ihr Handy benutzen?","May I use your phone?"],
+  ["besetzt","occupied, busy","Der Platz ist besetzt.","The seat is taken."],
+  ["besichtigen","visit, view","Kann ich die Wohnung besichtigen?","Can I view the flat?"],
+  ["besser","better","Heute geht es mir besser.","I feel better today."],
+  ["draußen","outside","Wir warten draußen.","We are waiting outside."],
+  ["drucken","print","Ich drucke die Karten.","I print the tickets."],
+  ["drücken","press, push","Bitte drücken Sie hier.","Please press here."],
+  ["durch","through","Wir gehen durch den Park.","We walk through the park."],
+  ["einmal","once","Noch einmal, bitte.","Once more, please."],
+  ["empfehlen","recommend","Was empfehlen Sie?","What do you recommend?"],
+  ["enden","end","Der Kurs endet im Juni.","The course ends in June."],
+  ["erlauben","allow","Meine Eltern erlauben das.","My parents allow it."],
+  ["fehlen","be missing","Ein Stuhl fehlt.","A chair is missing."],
+  ["früher","earlier, formerly","Der Bus fährt früher.","The bus leaves earlier."],
+  ["gegen","around, against","Ich komme gegen zehn.","I'll come around ten."],
+  ["gleich","in a moment, same","Ich bin gleich da.","I'll be there in a moment."],
+  ["gültig","valid","Ist die Karte noch gültig?","Is the ticket still valid?"],
+  ["holen","get, fetch","Ich hole Hilfe.","I'll get help."],
+  ["leider","unfortunately","Leider bin ich krank.","Unfortunately I'm ill."],
+  ["leise","quiet","Seien Sie bitte leise.","Please be quiet."],
+  ["lieber","preferably","Ich trinke lieber Tee.","I prefer tea."],
+  ["mitbringen","bring along","Was soll ich mitbringen?","What should I bring?"],
+  ["mitnehmen","take along","Kannst du mich mitnehmen?","Can you take me along?"],
+  ["möglich","possible","Ist das heute möglich?","Is that possible today?"],
+  ["oben","upstairs, above","Das Bad ist oben.","The bathroom is upstairs."],
+  ["öffnen","open","Öffnen Sie bitte die Tür.","Please open the door."],
+  ["pünktlich","on time","Der Bus ist pünktlich.","The bus is on time."],
+  ["reparieren","repair","Wer repariert mein Rad?","Who will fix my bike?"],
+  ["schließen","close","Wir schließen um acht.","We close at eight."],
+  ["sofort","immediately","Ich komme sofort.","I'm coming right away."],
+  ["später","later","Ruf bitte später an.","Please call later."],
+  ["übernachten","stay overnight","Wo übernachten Sie?","Where are you staying overnight?"],
+  ["überweisen","transfer money","Ich überweise die Miete.","I transfer the rent."],
+  ["unten","downstairs, below","Ich warte unten.","I'll wait downstairs."],
+  ["verboten","forbidden","Rauchen ist hier verboten.","Smoking is prohibited here."],
+  ["zurück","back","Wann kommst du zurück?","When are you coming back?"],
+  ["zufrieden","satisfied","Sind Sie zufrieden?","Are you satisfied?"]
+]) window.A1_VOCAB.push({id:"extra-"+de,t:"basis",de,en,ex,exEn});
+
+// Page references for matched headwords and word groups, Goethe A1 SD1 Wortliste 02.
+// Supplementary words remain in the deck without a reference.
+const referencePages = {
+  6: "Viertel halb",
+  7: "Abend April August Dezember Dienstag Donnerstag Februar Freitag Jahr Januar Juli Juni Mai Minute Mittag Mittwoch Montag Morgen März Nachmittag Nacht November Oktober Samstag September Sonntag Stunde Tag Uhr Uhrzeit Vormittag Woche Wochenende",
+  8: "Cent Euro Frühling Grad Gramm Herbst Kilo Liter Norden Osten Quadratmeter Sommer Süden Westen Winter blau braun gelb grau grün rot schwarz weiß",
+  9: "Abfahrt Absender Achtung Adresse Alter Angebot Ankunft ab aber abfahren abgeben abholen allein alt an anbieten anfangen anklicken ankommen ankreuzen anmachen anmelden anrufen etwas",
+  10: "Anschluss Antwort Anzeige Apfel Arbeit Arm Arzt Aufgabe Aufzug Auge Ausflug Ausgang Ausland Ausländer Ausweis Auto Automat antworten anziehen arbeiten arbeitslos auch auf aufhören aufstehen aus ausfüllen ausmachen aussehen aussteigen ausziehen",
+  11: "Baby Bad Bahn Bahnhof Bahnsteig Balkon Banane Bank Bauch Baum Bein Beispiel Beruf Bett Bier Bäckerei bald bar bedeuten beginnen bei beide bekommen benutzen besetzt besichtigen besser bestellen besuchen bezahlen",
+  12: "Bleistift Blume Brief Briefmarke Brot Bruder Brötchen Buch Buchstabe Bus Butter Chef Computer bis bisschen bitte bitten bleiben brauchen bringen buchstabieren da",
+  13: "Datum Disco Doppelzimmer Dorf Drucker Durchsage Durst Dusche Ecke Ehefrau Ehemann Ei Eingang danke dann dauern denn dort draußen drucken drücken durch duschen dürfen einfach einkaufen einladen",
+  14: "E-Mail Eintritt Einzelzimmer Eltern Empfänger Entschuldigung Essen Fahrkarte Fahrrad Familie Familienname Familienstand Farbe Fehler Fieber Film Firma einmal einsteigen empfehlen enden erklären erlauben erzählen essen fahren falsch fehlen feiern fernsehen fertig finden",
+  15: "Abflug Flasche Fleisch Flughafen Flugzeug Formular Foto Frage Frau Freizeit Freund Frühstück Fuß Fußball Garten Gast Geburtsort Geburtstag Geld fliegen fragen frei früher frühstücken für geben gefallen gegen gehen gehören",
+  16: "Gepäck Geschenk Geschwister Geschäft Getränk Glas Gleis Großeltern Großmutter Großvater Gruß Größe Haar Hähnchen geradeaus gern gestern glauben gleich groß gut gültig günstig haben",
+  17: "Haltestelle Hand Handy Haus Hausaufgabe Hausfrau Herd Herr Hobby Hochzeit Hotel Hund Hunger Information heiraten heißen helfen hell heute hier holen hören immer in",
+  18: "Jacke Job Junge Kaffee Karte Kartoffel Kasse Kind Kino Kiosk Kleidung Koffer Kollege Kopf Küche ja jetzt jung kaputt kaufen kennen kennenlernen klein kochen kommen kosten krank können und",
+  19: "Kunde Kurs Kühlschrank Laden Land Lehrer Leute Licht kurz lang langsam laufen laut leben ledig leicht leider leise lernen lesen lieben lieber liegen links machen",
+  20: "Mann Meer Mensch Miete Milch Mitte Mund Mutter Mädchen Möbel Name mieten mit mitbringen mitkommen mitnehmen morgen möchten mögen möglich müde müssen nach nehmen nein neu nicht nichts",
+  21: "Nummer Obst Ort Papier Partner Party Pass Pause Platz Polizei Post Postleitzahl Praktikum Praxis Preis Prüfung geöffnet noch nur oben oder oft ohne pünktlich öffnen",
+  22: "Rechnung Regen Reis Reise Reisebüro Restaurant S-Bahn Saft Salat Salz Schalter Schild Schlüssel Schrank geschlossen rechts regnen reisen reparieren richtig ruhig sagen scheinen schicken schlafen schlecht schließen schmecken schnell schon schön",
+  23: "Schuh Schule Schwester Schwimmbad Schüler See Sofa Sohn Sonne Speisekarte Sport Sprache Stadt schwer schwimmen sehen sehr sein seit sitzen sofort sollen spielen sprechen spät später stehen",
+  24: "Stock Straße Straßenbahn Student Tasche Taxi Tee Telefon Termin Test Text Ticket Tisch Tochter Toilette Tomate Treppe studieren suchen tanzen telefonieren teuer treffen trinken um umziehen über übernachten überweisen",
+  25: "Unterricht Unterschrift Urlaub Vater Verein Verkäufer Vermieter Vorname Vorwahl Wasser Wein unten unter unterschreiben verboten verdienen verheiratet verkaufen verstehen viel vielleicht von vor wandern wann warten warum was waschen",
+  26: "Wetter Wind Wohnung Wort Zeit Zimmer wenig wer werden wichtig wie wiederholen wissen wo woher wohin wohnen wollen zahlen zu",
+  27: "Zug zufrieden zurück zusammen zwischen",
+};
+const referenceIndex = new Map(Object.entries(referencePages).flatMap(([page,words]) =>
+  words.split(" ").map(word=>[word,Number(page)])));
+for (const card of window.A1_VOCAB) card.page = referenceIndex.get(card.de);
+
 // ---- data/grammar.js
 window.A1_GRAMMAR = [
   {
@@ -1464,7 +1577,7 @@ window.A1_GRAMMAR = [
       { type: "fill", q: "Das ist ___ Schwester.", answer: ["meine"], hint: "ich", explain: "die Schwester is feminine: meine." },
       { type: "fill", q: "Wie ist ___ Name?", answer: ["Ihr"], hint: "Sie (formal)", explain: "der Name, formal: Ihr Name." },
       { type: "mc", q: "Peter und ___ Frau wohnen in Köln.", options: ["seine", "ihre", "sein"], answer: 0, explain: "The owner is Peter (his), and Frau is feminine: seine." },
-      { type: "mc", q: "Anna sucht ___ Schlüssel.", options: ["ihren", "ihr", "seinen"], answer: 0, explain: "Owner Anna (her), der Schlüssel in the accusative: ihren." },
+      { type: "mc", q: "Anna sucht ___ Schlüssel. (her own key)", options: ["ihren", "ihr", "seinen"], answer: 0, explain: "Owner Anna (her), der Schlüssel in the accusative: ihren." },
       { type: "fill", q: "Ich besuche ___ Eltern.", answer: ["meine"], hint: "ich", explain: "Plural: meine." },
       { type: "mc", q: "Kinder, wo ist ___ Lehrerin?", options: ["eure", "euer", "eurer"], answer: 0, explain: "euer + -e drops an e: eure." },
       { type: "fill", q: "Hast du ___ Handy?", answer: ["dein"], hint: "du", explain: "das Handy is neuter: dein." },
@@ -1671,7 +1784,7 @@ window.A1_EXAM_HL = {
         { s: "m", text: "Auch im Winter?" },
         { s: "f", text: "Ja, auch im Winter." }
       ],
-      options: ["Mit der U-Bahn.", "Mit dem Bus.", "Mit dem Fahrrad."],
+      options: ["🚇 Mit der U-Bahn.", "🚌 Mit dem Bus.", "🚲 Mit dem Fahrrad."],
       answer: 2,
       en: "Man: Do you take the subway to work? Woman: I used to, yes. And sometimes the bus. But now I always ride my bike. It's faster. Man: Even in winter? Woman: Yes, even in winter."
     },
@@ -1710,7 +1823,7 @@ window.A1_EXAM_HL = {
         { s: "f", text: "Nein, Tomaten haben wir noch. Und Kartoffeln habe ich gestern gekauft. Ich brauche nur ein Kilo Äpfel." },
         { s: "m", text: "Okay, dann bis später." }
       ],
-      options: ["Äpfel.", "Tomaten.", "Kartoffeln."],
+      options: ["🍎 Äpfel.", "🍅 Tomaten.", "🥔 Kartoffeln."],
       answer: 0,
       en: "Man: What else do you need from the market? Tomatoes? Woman: No, we still have tomatoes. And I bought potatoes yesterday. I only need a kilo of apples. Man: Okay, see you later then."
     },
@@ -1805,15 +1918,15 @@ window.A1_EXAM_HL = {
     },
     {
       id: "h1-15",
-      intro: "Wie alt ist die Tochter von der Frau?",
+      intro: "Wie alt ist Annas Tochter?",
       script: [
-        { s: "m", text: "Wie alt sind deine Kinder?" },
+        { s: "m", text: "Anna, wie alt sind deine Kinder?" },
         { s: "f", text: "Mein Sohn ist schon zwölf, und meine Tochter ist acht." },
         { s: "m", text: "Acht? Mein Sohn ist auch acht. Und meine Tochter ist sechs." }
       ],
       options: ["Zwölf Jahre.", "Acht Jahre.", "Sechs Jahre."],
       answer: 1,
-      en: "Man: How old are your children? Woman: My son is already twelve, and my daughter is eight. Man: Eight? My son is eight too. And my daughter is six."
+      en: "Man: Anna, how old are your children? Woman: My son is already twelve, and my daughter is eight. Man: Eight? My son is eight too. And my daughter is six."
     },
     {
       id: "h1-16",
@@ -2152,8 +2265,8 @@ window.A1_EXAM_HL = {
       kind: "Brief",
       text: "Liebe Mieterinnen und Mieter,\nam Dienstag, den 8. Oktober, kommt ein Techniker und prüft die Heizungen. Er kommt zwischen 9 und 13 Uhr in alle Wohnungen. Sind Sie nicht zu Hause? Dann geben Sie bitte Ihren Schlüssel bei Herrn Kraus im Erdgeschoss ab.\nVielen Dank\nIhre Hausverwaltung",
       statements: [
-        { s: "Der Techniker kommt am Nachmittag.", answer: false },
-        { s: "Herr Kraus wohnt im Erdgeschoss.", answer: true }
+        { s: "Der Techniker kommt erst um 15 Uhr.", answer: false },
+        { s: "Man kann den Schlüssel bei Herrn Kraus abgeben.", answer: true }
       ],
       en: "Dear tenants, on Tuesday, October 8, a technician is coming to check the heaters. He will come to all apartments between 9 a.m. and 1 p.m. Won't you be home? Then please leave your key with Mr. Kraus on the ground floor. Thank you, your property management"
     }
@@ -2242,7 +2355,7 @@ window.A1_EXAM_HL = {
     },
     {
       id: "l2-11",
-      situation: "Sie haben starke Zahnschmerzen und brauchen heute einen Zahnarzt. Wohin gehen Sie?",
+      situation: "Es ist Dienstag, 8 Uhr. Sie haben starke Zahnschmerzen und brauchen heute einen Zahnarzt. Wohin gehen Sie?",
       a: { title: "Zahnarzt Dr. Peters", text: "Termine nur nach Vereinbarung. Neue Patienten warten circa vier Wochen auf einen Termin." },
       b: { title: "Zahnarztpraxis am Kurfürstendamm", text: "Sie haben Schmerzen? Kommen Sie ohne Termin! Jeden Tag von Montag bis Freitag, 8 bis 10 Uhr." },
       answer: "b",
@@ -2357,9 +2470,9 @@ window.A1_EXAM_HL = {
     },
     {
       id: "l3-10",
-      where: "An der Tür einer Apotheke",
+      where: "An der Tür der Rosen-Apotheke",
       sign: "Notdienst heute Nacht:\nLinden-Apotheke, Karl-Marx-Straße 40\nWir sind morgen ab 8 Uhr wieder für Sie da.",
-      statement: "Diese Apotheke ist heute Nacht geöffnet.",
+      statement: "Die Rosen-Apotheke ist heute Nacht geöffnet.",
       answer: false,
       en: "Emergency service tonight: Linden pharmacy, Karl-Marx-Straße 40. We'll be back for you tomorrow from 8 a.m. Statement: This pharmacy is open tonight."
     },
@@ -2524,7 +2637,7 @@ window.A1_EXAM_SS = {
       task: "Sie haben am Montag um 9 Uhr einen Termin bei Ihrem Arzt, Dr. Weber. Sie können nicht kommen. Schreiben Sie an die Praxis.",
       points: ["Warum können Sie nicht kommen?", "Bitten Sie um einen neuen Termin.", "Wann haben Sie Zeit?"],
       formal: true,
-      sample: "Sehr geehrte Damen und Herren,\nich habe am Montag um 9 Uhr einen Termin bei Dr. Weber. Leider kann ich nicht kommen, denn ich muss arbeiten. Kann ich bitte einen neuen Termin bekommen? Ich habe am Mittwoch oder Donnerstag Zeit, am besten am Nachmittag.\nMit freundlichen Grüßen\nAlex Miller",
+      sample: "Sehr geehrte Damen und Herren,\nleider kann ich am Montag nicht kommen. Ich muss arbeiten. Kann ich bitte einen neuen Termin bekommen? Am Mittwoch habe ich ab 15 Uhr Zeit.\nMit freundlichen Grüßen\nAlex Miller",
       phrases: ["Ich habe am ... einen Termin.", "Leider kann ich nicht kommen, denn ...", "Kann ich bitte einen neuen Termin bekommen?", "Ich habe am ... Zeit.", "am besten am Nachmittag"],
       en: "You have an appointment with your doctor, Dr. Weber, on Monday at 9. You can't come. Write to the practice. 1) Why can't you come? 2) Ask for a new appointment. 3) When do you have time?"
     },
@@ -2621,9 +2734,18 @@ window.A1_EXAM_SS = {
     ]
   },
 
-  sprechen2Note: "In Teil 2 you can use du or Sie with your partner. Most candidates use du, which is what these cards show. Both are OK, as long as you use one form consistently.",
+  sprechen2Note: "In Teil 2 you can use du or Sie with your partner. Practice both forms. Both are OK, as long as you use one form consistently.",
 
   sprechen2: [
+    {
+      thema: "Termine",
+      cards: [
+        {word:"Arzt",q:"Wann gehen Sie zum Arzt?",a:"Am Montag.",en:"When are you going to the doctor? On Monday."},
+        {word:"Zeit",q:"Haben Sie morgen Zeit?",a:"Ja, ab vier Uhr.",en:"Do you have time tomorrow? Yes, from four."},
+        {word:"Treffen",q:"Wo treffen wir uns?",a:"Vor dem Rathaus.",en:"Where shall we meet? Outside the town hall."},
+        {word:"Telefon",q:"Kann ich Sie anrufen?",a:"Ja, gern.",en:"Can I call you? Yes, certainly."}
+      ]
+    },
     {
       thema: "Essen und Trinken",
       cards: [
@@ -2798,6 +2920,65 @@ window.A1_EXAM_SS = {
   ]
 };
 
+// ---- data/paper.js
+// Original held-out exam. Only timed mode draws these questions.
+window.A1_PAPER = {
+  hoeren1: [
+    ["Was nimmt Ben mit?", ["Ben, nimmst du den Schirm mit? Es regnet.", "Nein, ich habe meine Jacke. Aber wo ist meine Tasche?", "Im Flur. Und dein Buch?", "Das bleibt hier. Ich brauche nur die Tasche."], ["📕 Buch","👜 Tasche","☂️ Schirm"],1],
+    ["Wann öffnet das Bad?",["Kann ich morgen schon um sieben schwimmen?", "Nur im Sommer. Jetzt öffnen wir eine Stunde später.", "Und ab neun ist der Kurs?", "Ja, genau."],["7 Uhr","9 Uhr","8 Uhr"],2],
+    ["Wie fährt Ali zum See?",["Ali, fährt der Bus heute zum See?","Nein, nur bis zum Bahnhof. Ich nehme das Rad.","Willst du mit uns im Auto fahren?","Danke, aber ich möchte ein bisschen Sport machen."],["🚲 Fahrrad","🚗 Auto","🚌 Bus"],0],
+    ["Wie viel bezahlt der Gast?",["Der Salat kostet sechs Euro und das Wasser zwei Euro. Zusammen acht.","Hier sind zehn Euro. Geben Sie mir bitte einen Euro zurück.","Vielen Dank!"],["8 Euro","9 Euro","10 Euro"],1],
+    ["Wo treffen sie sich?",["Warten wir vor der Schule?","Da ist es so laut. Lieber im Park, neben dem Café.","Im Café?","Nein, draußen bei den Bäumen."],["🏫 Schule","☕ Café","🌳 Park"],2],
+    ["Was fehlt noch?",["Für den Kuchen brauchen wir Eier, Milch und Butter.","Milch habe ich noch. Butter ist auch im Kühlschrank.","Gut, dann hole ich den Rest vom Markt."],["🥚 Eier","🥛 Milch","🧈 Butter"],0]
+  ].map(([intro,lines,options,answer],i)=>({id:"r-h1-"+i,intro,options,answer,script:lines.map((text,j)=>({s:j%2?"m":"f",text}))})),
+  hoeren2: [
+    ["Im Kaufhaus","Heute bekommen Sie beim Kauf von zwei Hemden noch ein drittes Hemd gratis. Nur bis achtzehn Uhr in der Herrenabteilung.","Für drei Hemden bezahlen Sie heute nur zwei.",true],
+    ["Im Zug","Liebe Fahrgäste, der nächste Halt ist Potsdam. Der Ausgang ist heute links. Bitte lassen Sie die Türen auf der rechten Seite frei.","In Potsdam steigen Sie rechts aus.",false],
+    ["Im Museum","Die nächste Führung auf Englisch beginnt in zehn Minuten im Hof. Die deutsche Führung fällt heute leider aus.","Heute gibt es keine Führung auf Deutsch.",true],
+    ["Am Flughafen","Die Reisenden nach Basel gehen bitte zu Ausgang neun. Das Flugzeug nach Bern steht jetzt an Ausgang vier, nicht mehr an Ausgang sieben.","Die Reisenden nach Basel sollen zu Ausgang vier gehen.",false]
+  ].map(([place,script,statement,answer],i)=>({id:"r-h2-"+i,place,script,statement,answer})),
+  hoeren3: [
+    ["Was soll Eva machen?","Hallo Eva, hier ist Lars. Ich hole heute die Kinder ab. Kannst du bitte nach der Arbeit noch Brot kaufen? Für das Abendessen koche ich eine Suppe. Bis später!",["Kochen","Die Kinder abholen","Einkaufen"],2],
+    ["Wann ist das Fahrrad fertig?","Guten Tag, hier ist die Werkstatt. Ihr Fahrrad wird heute leider nicht fertig. Sie können es morgen ab vierzehn Uhr abholen. Wir schließen um siebzehn Uhr.",["Morgen ab 14 Uhr","Heute um 14 Uhr","Morgen ab 17 Uhr"],0],
+    ["Welche Nummer soll Frau König wählen?","Hallo Frau König, hier ist Paul Klein. Mein Handy ist kaputt. Bitte rufen Sie mich im Büro an. Die Nummer ist drei acht null, fünf zwei eins. Ich wiederhole, drei acht null, fünf zwei eins.",["380 512","380 521","308 521"],1],
+    ["Was hat Mira verloren?","Hi Lin, hier ist Mira. Liegt mein Schal noch bei dir? Meine Mütze und die Handschuhe habe ich in der Tasche gefunden. Sieh bitte mal unter dem Tisch nach. Danke!",["Ihre Mütze","Ihre Handschuhe","Ihren Schal"],2],
+    ["Warum ruft der Lehrer an?","Guten Morgen, Herr Weiß hier. Der Raum für die Prüfung ist zu klein. Wir treffen uns deshalb in Raum drei statt in Raum zwei. Tag und Uhrzeit bleiben gleich. Bis Montag!",["Der Raum ist neu.","Die Uhrzeit ist neu.","Der Tag ist neu."],0]
+  ].map(([intro,script,options,answer],i)=>({id:"r-h3-"+i,s:i%2?"m":"f",intro,script,options,answer})),
+  lesen1:[
+    {id:"r-l1-a",kind:"E-Mail",text:"Liebe Nora,\nmein Zug kommt am Freitag erst um 20 Uhr in Berlin an. Hol mich bitte nicht ab. Ich nehme ein Taxi zu dir. Wir können am Samstag früh zusammen auf den Markt gehen. Abends bin ich bei meinem Bruder.\nBis bald\nIda",
+      statements:[{s:"Nora soll am Bahnhof warten.",answer:false},{s:"Ida möchte am Samstagmorgen einkaufen.",answer:true},{s:"Ida ist am Samstagabend bei ihrem Bruder.",answer:true}]},
+    {id:"r-l1-b",kind:"Notiz",text:"Herr Lang, die neuen Stühle für Ihr Büro sind da. Sie stehen noch im Keller. Herr Koch bringt sie nach der Mittagspause nach oben. Bitte lassen Sie die Tür offen. Danke! Frau Roth",
+      statements:[{s:"Die Stühle stehen schon im Büro.",answer:false},{s:"Herr Lang soll die Tür abschließen.",answer:false}]}
+  ],
+  lesen2:[
+    ["Sie brauchen für einen Tag ein Auto.","Autohaus","Neue und gebrauchte Autos zu verkaufen. Wir kaufen auch Ihr altes Auto.","Mobil","Kleine Autos für die Stadt. Miete ab 30 Euro pro Tag.","b"],
+    ["Sie möchten Ihre Katze im Urlaub nicht allein lassen.","Tierpension","Wir betreuen Hunde und Katzen, auch in den Ferien.","Reisen mit Hund","Hier finden Sie Hotels, in denen Ihr Hund willkommen ist.","a"],
+    ["Sie suchen eine Arbeit am Vormittag.","Café Sonne","Hilfe beim Frühstück gesucht. Täglich von 7 bis 11 Uhr.","Kino West","Kartenverkauf ab 16 Uhr. Vorstellungsgespräche morgens möglich.","a"],
+    ["Sie möchten mit Ihrem Kind draußen schwimmen.","Schwimmschule","Kurse für Kinder und Eltern im Hallenbad.","Strandbad","Baden im See, Spielplatz und große Wiese. Kinder unter sechs frei.","b"],
+    ["Sie möchten einen Schrank transportieren lassen.","Möbelmarkt","Günstige Schränke zum Abholen. Keine Lieferung.","Umzugshilfe","Wir bringen auch einzelne Möbel in Ihre neue Wohnung.","b"]
+  ].map(([situation,title,text,other,body,answer],i)=>({id:"r-l2-"+i,situation,a:{title,text},b:{title:other,text:body},answer})),
+  lesen3:[
+    ["Im Hotel","Frühstück bis 10 Uhr, sonntags bis 11 Uhr.","Am Sonntag kann man um halb elf frühstücken.",true],
+    ["An der Kasse","Heute nur Barzahlung möglich.","Sie können mit Karte zahlen.",false],
+    ["Im Haus","Aufzug kaputt. Bitte benutzen Sie die Treppe.","Sie müssen zu Fuß nach oben gehen.",true],
+    ["Am Bahnhof","Fahrräder bitte hinter dem Gebäude abstellen. Eingang frei halten!","Vor der Tür darf man Fahrräder parken.",false],
+    ["Beim Bäcker","Ab 17 Uhr alle Brote zum halben Preis. Brötchen kosten wie immer.","Ab 17 Uhr sind auch die Brötchen billiger.",false]
+  ].map(([where,sign,statement,answer],i)=>({id:"r-l3-"+i,where,sign,statement,answer})),
+  schreiben1:[{id:"r-s1",title:"Ausflug mit dem Schiff",situation:"Ihre Freundin Mia Sommer wohnt in Bonn, Postleitzahl 53111. Am 12. Juni möchte sie mit ihren zwei Kindern eine Fahrt auf dem Rhein machen. Sie hat nur vormittags Zeit und bezahlt bar.",fields:[
+    {label:"Name",given:"Mia Sommer"},{label:"Wohnort",answer:["Bonn"]},{label:"Postleitzahl",answer:["53111"]},{label:"Anzahl der Personen",answer:["3","drei"]},{label:"Abfahrt",choices:["10 Uhr","16 Uhr"],answer:["10 Uhr"]},{label:"Zahlung",choices:["bar","Karte"],answer:["bar"]}]}],
+  schreiben2:[{id:"r-s2",formal:false,task:"Sie haben Ihre Tasche bei Ihrem Freund Robin vergessen. Schreiben Sie ihm.",points:["Wie sieht die Tasche aus?","Was ist in der Tasche?","Wann möchten Sie die Tasche abholen?"],sample:"Lieber Robin,\nmeine Tasche ist noch bei dir. Sie ist klein und grün. Mein Buch und mein Schlüssel sind darin. Kann ich sie heute um sechs abholen?\nViele Grüße\nKim"}],
+  sprechen2:[
+    {thema:"Sprachkurs",cards:[{word:"Beginn",q:"Wann beginnt Ihr Kurs?",a:"Um neun Uhr."},{word:"Lehrer",q:"Wie heißt Ihr Lehrer?",a:"Er heißt Herr Braun."},{word:"Pause",q:"Was machen Sie in der Pause?",a:"Ich trinke Tee."}]},
+    {thema:"Unterwegs",cards:[{word:"Bus",q:"Wie oft fahren Sie mit dem Bus?",a:"Jeden Tag."},{word:"Fahrkarte",q:"Wo kaufen Sie Ihre Fahrkarte?",a:"Am Automaten."},{word:"Bahnhof",q:"Wo ist der Bahnhof?",a:"Neben der Post."}]}
+  ],
+  sprechen3:[
+    ["✉️","Brief","Können Sie den Brief zur Post bringen?","Ja, ich gehe gleich zur Post."],
+    ["🎵","Musik","Machen Sie bitte die Musik leiser.","Ja, sofort."],
+    ["🧥","Jacke","Geben Sie mir bitte meine Jacke.","Welche ist Ihre?"],
+    ["🍽️","Teller","Kann ich bitte einen Teller haben?","Ja, hier, bitte."]
+  ].map(([icon,label,request,response],i)=>({id:"r-p-"+i,icon,label,request,response}))
+};
+
 // ---- core.js
 /* Core helpers: DOM, storage, dates, text-to-speech, routing. */
 (function () {
@@ -2954,6 +3135,7 @@ window.A1_EXAM_SS = {
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch (err) {
       console.warn("Could not save progress", err);
+      if (!document.getElementById("storage-warning")) document.body.prepend(h("p", {id:"storage-warning",role:"alert",class:"feedback bad"}, "Could not save progress. Download a backup in Guide before leaving."));
     }
   }
 
@@ -3136,46 +3318,40 @@ window.A1_EXAM_SS = {
       return kind === "m" && voices.length ? secondVoice().pitch : 1;
     }
 
+    let cancelPending;
+
     function speakOne(text, opts, myToken) {
       return new Promise((resolve) => {
-        if (!supported() || myToken !== token) {
-          resolve();
-
-          return;
-        }
-
+        if (!supported() || myToken !== token || !voices.length) return resolve(false);
         const u = new SpeechSynthesisUtterance(text);
         const voice = voiceFor(opts.voice || "f");
-
         u.lang = "de-DE";
-
-        if (voice) u.voice = voice;
-
+        u.voice = voice;
         u.rate = opts.rate || state.settings.rate || 0.9;
         u.pitch = pitchFor(opts.voice || "f");
-
-        // Safari sometimes never fires onend; fall back to a length-based timeout.
-        const fallback = setTimeout(resolve, 1500 + text.length * 120);
-
-        u.onend = () => {
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
           clearTimeout(fallback);
-          resolve();
+          cancelPending = null;
+          resolve(ok);
         };
+        cancelPending = () => finish(false);
+        const fallback = setTimeout(() => {
+          finish(false);
+          window.speechSynthesis.cancel();
+        }, 4000 + text.length * 180 / u.rate);
+        u.onend = () => finish(myToken === token);
         u.onerror = (e) => {
-          clearTimeout(fallback);
-
-          // An online voice failed (no internet): drop online voices and retry with a local German one.
-          if (voice && !voice.localService && !remoteFailed && e && !["interrupted", "canceled"].includes(e.error)) {
+          if (done) return;
+          if (!voice.localService && !remoteFailed && !["interrupted","canceled"].includes(e.error)) {
             remoteFailed = true;
             refresh();
-            speakOne(text, opts, myToken).then(resolve);
-
-            return;
-          }
-
-          resolve();
+            finish(Promise.resolve().then(() => speakOne(text, opts, myToken)));
+          } else finish(false);
         };
-        window.speechSynthesis.speak(u);
+        try { window.speechSynthesis.speak(u); } catch { finish(false); }
       });
     }
 
@@ -3201,7 +3377,7 @@ window.A1_EXAM_SS = {
         for (const sentence of sentences) {
           if (myToken !== token) return false;
 
-          await speakOne(sentence, { voice: line.voice, rate: opts && opts.rate }, myToken);
+          if (!await speakOne(sentence, { voice: line.voice, rate: opts && opts.rate }, myToken)) return false;
         }
 
         await wait(gap, myToken);
@@ -3216,11 +3392,12 @@ window.A1_EXAM_SS = {
 
     function stop() {
       token += 1;
+      cancelPending?.();
 
       if (supported()) window.speechSynthesis.cancel();
     }
 
-    return { supported, speak, speakLines, stop, voiceFor, ensureVoices, isRobotic, listVoices: () => voices.slice().sort((a, b) => isRobotic(a) - isRobotic(b)), hasVoices: () => voices.length > 0 };
+    return { generation: () => token, supported, speak, speakLines, stop, voiceFor, ensureVoices, isRobotic, listVoices: () => voices.slice().sort((a, b) => isRobotic(a) - isRobotic(b)), hasVoices: () => voices.length > 0 };
   })();
 
   // Small speaker button.
@@ -3274,6 +3451,10 @@ window.A1_EXAM_SS = {
   }
 
   function render() {
+    if (window.A1.guardExam && !window.A1.guardExam()) {
+      history.replaceState(null, "", "#probe");
+      return;
+    }
     tts.stop();
     cleanup.forEach((fn) => fn());
     cleanup = [];
@@ -3290,6 +3471,11 @@ window.A1_EXAM_SS = {
       }
     });
 
+    const picker = document.getElementById("section-picker");
+    if (picker) {
+      picker.value = name;
+      picker.onchange = () => { const choice = picker.value; picker.value = name; go(choice); };
+    }
     clear(main);
     routes[name](main);
 
@@ -3350,6 +3536,67 @@ window.A1_EXAM_SS = {
   };
 })();
 
+// ---- recorder.js
+// Audio stays in memory. Stop tracks even when a view is replaced mid-recording.
+window.A1.recorder = function recorder() {
+  const {h,add} = window.A1;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
+    return h("p",{class:"muted small"},"Recording unavailable. Practice aloud or use a voice memo.");
+  let media, url, disposed = false;
+  const status=h("span",{role:"status",class:"small muted"},"Optional · audio stays on this page");
+  const audio=h("audio",{controls:true,hidden:true});
+  const toggle=h("button",{class:"ghost",onclick:async()=>{
+    if (media?.state==="recording") { stop(); return; }
+    toggle.disabled=true;
+    let stream;
+    try {
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if (disposed) { release(stream); return; }
+      const chunks=[];
+      media=new MediaRecorder(stream);
+      media.ondataavailable=e=>chunks.push(e.data);
+      media.onstop=()=>{
+        release(stream);
+        if (disposed) return;
+        if (url) URL.revokeObjectURL(url);
+        url=URL.createObjectURL(new Blob(chunks,{type:media.mimeType}));
+        audio.src=url;
+        audio.hidden=false;
+        toggle.disabled=false;
+        toggle.textContent="Record again";
+        status.textContent="Listen for clear words and a complete response.";
+      };
+      media.onerror=()=>{stop(); status.textContent="Recording interrupted.";};
+      audio.pause();
+      media.start();
+      toggle.disabled=false;
+      toggle.textContent="Stop recording";
+      status.textContent="Recording…";
+    } catch {
+      release(stream);
+      toggle.disabled=false;
+      status.textContent="Microphone unavailable. Check permissions or continue aloud.";
+    }
+  }},"Record yourself");
+  const root=h("div",{class:"row recorder"},toggle,status,audio);
+  function release(stream) {stream?.getTracks().forEach(t=>t.stop());}
+  function stop() {
+    if (media?.state==="recording") {toggle.disabled=true;media.stop();}
+    release(media?.stream);
+  }
+  root.stopRecording=stop;
+  const observer=new MutationObserver(()=>{
+    if (root.isConnected) return;
+    disposed=true;
+    observer.disconnect();
+    stop();
+    audio.pause();
+    if (url) URL.revokeObjectURL(url);
+  });
+  observer.observe(document.getElementById("main"),{childList:true,subtree:true});
+  return root;
+};
+
 // ---- vocab-view.js
 /* Wortschatz: spaced-repetition flashcards, article drill, word list. */
 (function () {
@@ -3393,7 +3640,7 @@ window.A1_EXAM_SS = {
   }
 
   function inFilter(word) {
-    return topicFilter === "alle" || word.t === topicFilter;
+    return topicFilter === "official" ? Boolean(word.page) : topicFilter === "alle" || word.t === topicFilter;
   }
 
   function cardState(id) {
@@ -3489,7 +3736,7 @@ window.A1_EXAM_SS = {
   function pluralLine(word) {
     if (!word.g || word.g === "pl") return word.g === "pl" ? h("div", { class: "muted mono" }, "nur Plural") : null;
 
-    if (!word.pl) return h("div", { class: "muted mono" }, "kein Plural");
+    if (!word.pl) return h("div", { class: "muted mono" }, word.pluralUse || "Plural not listed");
 
     return h("div", { class: "mono" }, h("span", { class: "g-pl" }, "die "), word.pl, h("span", { class: "muted" }, "  (Plural)"));
   }
@@ -3951,8 +4198,7 @@ window.A1_EXAM_SS = {
     const renderList = () => {
       const q = search.value.trim().toLowerCase();
       const rows = ordered(list)
-        .filter((w) => !q || w.de.toLowerCase().includes(q) || w.en.toLowerCase().includes(q))
-        .slice(0, 400);
+        .filter((w) => !q || w.de.toLowerCase().includes(q) || w.en.toLowerCase().includes(q));
 
       add(clear(listWrap), 
         h(
@@ -3965,7 +4211,7 @@ window.A1_EXAM_SS = {
             return h(
               "div",
               { class: "list-row" },
-              h("div", null, h("div", null, articleSpan(w), h("b", null, w.de), w.pl ? h("span", { class: "muted mono small" }, `  · ${w.pl}`) : null), h("div", { class: "muted small" }, w.en, w.note ? ` · ${w.note}` : "")),
+              h("div", null, h("div", null, articleSpan(w), h("b", null, w.de), w.pl ? h("span", { class: "muted mono small" }, `  · ${w.pl}`) : null), h("div", { class: "muted small" }, w.en, w.page ? " · Goethe p. "+w.page : "", w.note ? ` · ${w.note}` : "")),
               h("div", { class: "row" }, chip, speakButton(germanFull(w)))
             );
           })
@@ -3987,6 +4233,7 @@ window.A1_EXAM_SS = {
         },
       },
       h("option", { value: "alle" }, `Alle Themen (${all.length})`),
+      h("option",{value:"official",selected:topicFilter==="official"},"Goethe list matches ("+all.filter(w=>w.page).length+")"),
       TOPICS.map(([id, name]) => h("option", { value: id, selected: topicFilter === id }, `${name} (${all.filter((w) => w.t === id).length})`))
     );
 
@@ -4021,7 +4268,10 @@ window.A1_EXAM_SS = {
       h(
         "div",
         { class: "stack-lg" },
-        h("div", { class: "section-head" }, h("span", { class: "label" }, "Wortschatz · Goethe A1 word list"), h("h1", null, "Learn the words the exam uses"), h("p", { class: "muted" }, "Spaced repetition: each word comes back just before you would forget it. Nouns start with an article check, because der, die, das and the plural are part of knowing the word."), colorKey(), rulesPanel()),
+        h("div", { class: "section-head" }, h("span", { class: "label" }, "Wortschatz · A1 study deck"), h("h1", null, "Learn the words the exam uses"), h("p", { class: "muted" }, "Spaced repetition: each word comes back just before you would forget it. Nouns start with an article check, because der, die, das and the plural are part of knowing the word."), colorKey(), rulesPanel()),
+        h("p",{class:"small muted"}, all.filter(w=>w.page).length+" cards matched to the ",
+          h("a",{href:"https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf",target:"_blank",rel:"noopener"},"Goethe word list"),
+          ". Use the topic filter to study them. Page references cover matched entries only."),
         h(
           "div",
           { class: "grid-4" },
@@ -4215,7 +4465,7 @@ window.A1_EXAM_SS = {
       }
 
       const ex = items[i];
-      const feedback = h("div");
+      const feedback = h("div",{role:"status"});
       const nextBtn = h("button", { class: "primary", hidden: true, onclick: () => { i += 1; show(); } }, i + 1 === items.length ? "See score" : "Next →");
       let answered = false;
 
@@ -4243,7 +4493,7 @@ window.A1_EXAM_SS = {
 
       if (ex.type === "fill") {
         const [before, after] = ex.q.split("___");
-        const input = h("input", { id: `fill-${i}`, type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", style: { width: "auto", minWidth: "140px", display: "inline-block", fontFamily: "var(--font-mono)" } });
+        const input = h("input", { "aria-label": ex.q, id: `fill-${i}`, type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", style: { width: "auto", minWidth: "140px", display: "inline-block", fontFamily: "var(--font-mono)" } });
         const check = () => {
           if (answered) return;
 
@@ -4252,6 +4502,9 @@ window.A1_EXAM_SS = {
           input.classList.add(ok ? "ok" : "bad");
           input.disabled = true;
           resolve(ok, ex.answer[0]);
+          if (ok && ex.answer[0] === "Ihr" && input.value.trim() !== "Ihr") {
+            add(body, h("p", {role:"status"}, "For formal address, capitalize Ihr."));
+          }
         };
 
         input.addEventListener("keydown", (e) => {
@@ -4275,7 +4528,8 @@ window.A1_EXAM_SS = {
         );
         setTimeout(() => input.focus(), 30);
       } else {
-        const buttons = ex.options.map((opt, idx) =>
+        const order = shuffle(ex.options.map((_, i) => i));
+        const buttons = order.map((original, idx) =>
           h(
             "button",
             {
@@ -4286,16 +4540,16 @@ window.A1_EXAM_SS = {
                 buttons.forEach((b, j) => {
                   b.disabled = true;
 
-                  if (j === ex.answer) b.classList.add("correct");
+                  if (order[j] === ex.answer) b.classList.add("correct");
                 });
 
-                if (idx !== ex.answer) buttons[idx].classList.add("wrong");
+                if (original !== ex.answer) buttons[idx].classList.add("wrong");
 
-                resolve(idx === ex.answer, ex.options[ex.answer]);
+                resolve(original === ex.answer, ex.options[ex.answer]);
               },
             },
             h("span", { class: "key" }, "abc"[idx]),
-            opt
+            ex.options[original]
           )
         );
 
@@ -4382,11 +4636,10 @@ window.A1_EXAM_SS = {
   const SPELL_WORDS = ["Schmidt", "Müller", "Becker", "Weber", "Wagner", "Köhler", "Jung", "Fischer", "Vogel", "Schulz", "Hoffmann", "Krüger", "Zimmermann", "Braun", "Wolf", "Kaiser", "Lorenz", "Yilmaz", "Novak", "Quast", "Pankow", "Wedding", "Neukölln", "Spandau", "Köpenick", "Moabit", "Treptow", "Steglitz", "Marzahn", "Lichtenberg"];
   const DAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-  const ORDINAL_DAT = ["", "ersten", "zweiten", "dritten", "vierten", "fünften", "sechsten", "siebten", "achten", "neunten", "zehnten", "elften", "zwölften", "dreizehnten", "vierzehnten", "fünfzehnten", "sechzehnten", "siebzehnten", "achtzehnten", "neunzehnten", "zwanzigsten", "einundzwanzigsten", "zweiundzwanzigsten", "dreiundzwanzigsten", "vierundzwanzigsten", "fünfundzwanzigsten", "sechsundzwanzigsten", "siebenundzwanzigsten", "achtundzwanzigsten"];
+  const ORDINAL_DAT = ["", "ersten", "zweiten", "dritten", "vierten", "fünften", "sechsten", "siebten", "achten", "neunten", "zehnten", "elften", "zwölften", "dreizehnten", "vierzehnten", "fünfzehnten", "sechzehnten", "siebzehnten", "achtzehnten", "neunzehnten", "zwanzigsten", "einundzwanzigsten", "zweiundzwanzigsten", "dreiundzwanzigsten", "vierundzwanzigsten", "fünfundzwanzigsten", "sechsundzwanzigsten", "siebenundzwanzigsten", "achtundzwanzigsten", "neunundzwanzigsten", "dreißigsten", "einunddreißigsten"];
 
   function timeAnswers(hh, mm) {
-    const h12 = ((hh + 11) % 12) + 1;
-    const out = [`${hh}:${pad(mm)}`, `${pad(hh)}:${pad(mm)}`, `${h12}:${pad(mm)}`, `${pad(h12)}:${pad(mm)}`];
+    const out = [`${hh}:${pad(mm)}`, `${pad(hh)}:${pad(mm)}`];
 
     return out.concat(out.map((t) => t.replace(":", ".")));
   }
@@ -4405,7 +4658,7 @@ window.A1_EXAM_SS = {
     },
     uhrzeit: {
       title: "Clock times",
-      prompt: "Type the time you hear, like 14:30 or 2:30.",
+      prompt: "Use the exact 24-hour time for timetables (14:30). For informal times either half of the day works.",
       gen() {
         const colloquial = Math.random() < 0.5;
         const hh = Math.floor(Math.random() * 24);
@@ -4446,7 +4699,7 @@ window.A1_EXAM_SS = {
         } else {
           h = base;
           mm = 0;
-          say = `Es ist ${hourColloquial(base)} Uhr.`;
+          say = `Es ist ${hourWord(base)} Uhr.`;
         }
 
         const hhNorm = ((h % 12) + 12) % 12;
@@ -4514,8 +4767,8 @@ window.A1_EXAM_SS = {
           return { say: `Wir treffen uns am ${d}.`, answers: [d], shown: d, hint: "am + day: am Montag, am Wochenende." };
         }
 
-        const day = 1 + Math.floor(Math.random() * 28);
         const m = Math.floor(Math.random() * 12);
+        const day = 1 + Math.floor(Math.random() * new Date(new Date().getFullYear(),m+1,0).getDate());
 
         return {
           say: `Der Termin ist am ${ORDINAL_DAT[day]} ${MONTHS[m]}.`,
@@ -4557,7 +4810,7 @@ window.A1_EXAM_SS = {
       }
 
       const item = MODES[mode].gen();
-      const input = h("input", { id: "zahlen-input", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", inputmode: mode === "buchstabieren" || mode === "datum" ? "text" : "decimal" });
+      const input = h("input", { id: "zahlen-input", "aria-label":"Your answer", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", inputmode: mode === "buchstabieren" || mode === "datum" ? "text" : "decimal" });
       const feedback = h("div");
       let answered = false;
       let slow = false;
@@ -4646,7 +4899,7 @@ window.A1_EXAM_SS = {
     const isRF = kind === "rf";
     const labels = isRF ? ["Richtig", "Falsch"] : options;
     const correctIdx = isRF ? (correct ? 0 : 1) : correct;
-    const feedback = h("div");
+    const feedback = h("div",{role:"status"});
     let picked = null;
     let locked = false;
 
@@ -4659,7 +4912,10 @@ window.A1_EXAM_SS = {
             if (locked) return;
 
             picked = idx;
-            buttons.forEach((b, j) => b.classList.toggle("selected", j === idx));
+            buttons.forEach((b, j) => {
+              b.classList.toggle("selected", j === idx);
+              b.setAttribute("aria-pressed", String(j === idx));
+            });
 
             if (!exam) {
               reveal();
@@ -4684,6 +4940,7 @@ window.A1_EXAM_SS = {
         if (j === picked && j !== correctIdx) b.classList.add("wrong");
       });
 
+      if (picked !== null) feedback.textContent = picked===correctIdx ? "Richtig" : "Falsch · "+labels[correctIdx];
       if (picked === null) add(feedback, h("div", { class: "feedback bad" }, "No answer given."));
     }
 
@@ -4695,7 +4952,7 @@ window.A1_EXAM_SS = {
       feedback
     );
 
-    return { el, max: 1, score: () => (picked === correctIdx ? 1 : 0), reveal, answered: () => picked !== null };
+    return { el, max: 1, score: () => (picked === correctIdx ? 1 : 0), reveal, answer: () => ({prompt, chosen: labels[picked] ?? "—", expected: labels[correctIdx]}), answered: () => picked !== null };
   }
 
   // Audio player that enforces the exam's play count.
@@ -4708,41 +4965,33 @@ window.A1_EXAM_SS = {
     const replay = h("button", { class: "ghost", type: "button", hidden: true }, "▶ Replay");
     const slow = h("button", { class: "ghost", type: "button", hidden: true }, "▶ Slower");
 
-    async function playOnce(rate) {
-      playing = true;
-      btn.disabled = true;
-
-      await tts.speakLines(lines, { rate });
-      playing = false;
-    }
-
-    btn.addEventListener("click", async () => {
+    status.setAttribute("role", "status");
+    async function play(rate, extra = false) {
       if (playing) return;
-
-      if (exam) {
-        for (let i = 0; i < plays; i++) {
-          count += 1;
-          status.textContent = `Playing ${count} of ${plays}`;
-          await playOnce();
-
-          if (i < plays - 1) await new Promise((r) => setTimeout(r, 2500));
-        }
-
-        status.textContent = "Audio finished";
-
-        return;
-      }
-
-      count += 1;
-      await playOnce();
-      status.textContent = `Played ${count}× (exam: ${plays}×)`;
-      btn.disabled = !unlocked && count >= plays;
-
-      if (btn.disabled) btn.textContent = "Exam limit reached";
-    });
-
-    replay.addEventListener("click", () => playOnce());
-    slow.addEventListener("click", () => playOnce(0.65));
+      playing = true;
+      btn.disabled = replay.disabled = slow.disabled = true;
+      let failed = false;
+      do {
+        status.textContent = extra ? "Replaying" : `Playing ` + (count + 1) + " of " + plays;
+        const audio = tts.speakLines(lines, { rate });
+        const generation = tts.generation();
+        if (!await audio) { failed = true; break; }
+        if (extra) break;
+        count++;
+        if (!exam || count >= plays) break;
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        if (generation !== tts.generation() || !btn.isConnected) { failed = true; break; }
+      } while (true);
+      playing = false;
+      replay.disabled = slow.disabled = false;
+      btn.disabled = count >= plays;
+      btn.textContent = btn.disabled ? "Exam limit reached" : "▶ Play audio";
+      status.textContent = failed ? "Audio interrupted. Check German voices and retry." :
+        exam ? "Audio finished" : `Played ` + count + "× (exam: " + plays + "×)";
+    }
+    btn.onclick = () => play();
+    replay.onclick = () => play(undefined, true);
+    slow.onclick = () => play(0.65, true);
 
     const el = h("div", { class: "row" }, btn, replay, slow, status);
 
@@ -4801,11 +5050,12 @@ window.A1_EXAM_SS = {
       if (opts.onAnswer) opts.onAnswer(ok);
     }
 
-    const el = h("div", { class: "stack" }, teil === 2 && item.place ? h("span", { class: "label" }, `Ort: ${item.place}`) : null, p.el, q.el, after);
+    const el = h("div", { class: "stack" }, teil === 2 && item.place ? h("span", { class: "label" }, `Ort: ${item.place}`) : null, opts.strict ? null : p.el, q.el, after);
 
     return {
       el,
       max: 1,
+      lines, plays, answers: () => [q.answer()],
       score: q.score,
       reveal: () => {
         q.reveal();
@@ -4854,6 +5104,7 @@ window.A1_EXAM_SS = {
 
     return {
       el,
+      answers: () => qs.map(q => q.answer()),
       max: qs.length,
       score: () => qs.reduce((sum, q) => sum + q.score(), 0),
       reveal: () => {
@@ -4864,6 +5115,17 @@ window.A1_EXAM_SS = {
   }
 
   // ---------- Schreiben Teil 1: form ----------
+  function formMatches(value,field) {
+    if (matches(value,field.answer)) return true;
+    if (!/Datum|Liefertag|Anreise|Abreise/.test(field.label)) return false;
+    const date = s => s.trim().match(/^(\d{1,2})\.\s*(\d{1,2})\.?$/);
+    const input=date(value);
+    return Boolean(input && field.answer.some(a=>{
+      const expected=date(a);
+      return expected && +input[1]===+expected[1] && +input[2]===+expected[2];
+    }));
+  }
+
   function form(item, opts) {
     const rows = [];
     const after = h("div");
@@ -4874,7 +5136,7 @@ window.A1_EXAM_SS = {
         return h("div", { class: "list-row" }, h("div", null, h("div", { class: "label" }, f.label), h("div", { class: "mono" }, f.given)), h("span", { class: "chip" }, "given"));
       }
 
-      const status = h("span", { class: "mono small" });
+      const status = h("span", { class: "mono small", role:"status" });
       let control;
       let value = () => "";
 
@@ -4890,14 +5152,17 @@ window.A1_EXAM_SS = {
                 if (checked) return;
 
                 chosen = c;
-                btns.forEach((b) => b.classList.toggle("selected", b.textContent === c));
+                btns.forEach((b) => {
+                  b.classList.toggle("selected", b.textContent === c);
+                  b.setAttribute("aria-pressed",String(b.textContent===c));
+                });
               },
             },
             c
           )
         );
 
-        control = h("div", { class: "row" }, btns);
+        control = h("div", { class: "row",role:"group","aria-label":f.label }, btns);
         value = () => chosen || "";
       } else {
         control = h("input", { id: `${item.id}-f${idx}`, type: "text", autocomplete: "off", spellcheck: "false" });
@@ -4906,13 +5171,13 @@ window.A1_EXAM_SS = {
 
       rows.push({ f, value, control, status });
 
-      return h("div", { class: "stack-sm", style: { padding: "12px 0", borderBottom: "1px solid var(--rule)" } }, h("div", { class: "row-between" }, h("span", { class: "label" }, f.label), status), control);
+      return h("div", { class: "stack-sm", style: { padding: "12px 0", borderBottom: "1px solid var(--rule)" } }, h("div", { class: "row-between" }, h(f.choices?"span":"label", { class: "label", for:control.id || null }, f.label), status), control);
     });
 
     function reveal() {
       checked = true;
       rows.forEach((r) => {
-        const ok = matches(r.value(), r.f.answer);
+        const ok = formMatches(r.value(), r.f);
 
         r.status.textContent = ok ? "✓ richtig" : `✗ ${r.f.answer[0]}`;
         r.status.style.color = ok ? "var(--ok)" : "var(--bad)";
@@ -4923,9 +5188,17 @@ window.A1_EXAM_SS = {
         }
       });
       add(clear(after), h("div", { class: "muted small" }, item.en));
+      if (rows.some(r => !formMatches(r.value(),r.f))) {
+        add(after,h("button",{class:"ghost",onclick:e=>{
+          const flags=window.A1.getState().flags ??= {};
+          flags[item.id]=rows.filter(r=>!formMatches(r.value(),r.f)).map(r=>r.f.label+" · "+r.value()+" / "+r.f.answer[0]);
+          window.A1.save();
+          e.currentTarget.textContent="Flagged for review in Guide";
+        }},"Flag equivalent answer"));
+      }
     }
 
-    const score = () => rows.reduce((sum, r) => sum + (matches(r.value(), r.f.answer) ? 1 : 0), 0);
+    const score = () => rows.reduce((sum, r) => sum + (formMatches(r.value(), r.f) ? 1 : 0), 0);
     const checkBtn = opts.exam
       ? null
       : h(
@@ -4938,7 +5211,7 @@ window.A1_EXAM_SS = {
               reveal();
               checkBtn.disabled = true;
 
-              if (opts.onAnswer) opts.onAnswer(score() >= 4, score(), 5);
+              if (opts.onAnswer) opts.onAnswer(score() >= 3, score(), 5);
             },
           },
           "Check form"
@@ -4954,12 +5227,27 @@ window.A1_EXAM_SS = {
       after
     );
 
-    return { el, max: 5, score, reveal };
+    return { el, max: 5, score, reveal, answers: () => rows.map(r => ({prompt:r.f.label, chosen:r.value(), expected:r.f.answer[0]})) };
   }
 
   // ---------- Schreiben Teil 2: short message, self-scored with the official criteria ----------
+  function autoChecks(item,text) {
+    const formal = item.formal;
+    const greeting = formal ? /^(sehr geehrte[rn]?|guten tag)\b/i : /^(liebe[rn]?|hallo|hi)\b/i;
+    const closing = formal ? /(mit freundlichen grüßen|freundliche grüße|beste grüße)/i :
+      /(grüße|gruß|tschüss|bis (bald|dann|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag))/i;
+    const mismatch = formal ? /\b(du|dich|dir|dein(e|er|em|en|es)?)\b/i : /\b(Sie|Ihnen|Ihr(e|er|em|en|es)?)\b/;
+    const n = wordCount(text);
+    return [
+      {ok:greeting.test(text.trim()),text:formal?"Formal greeting":"Friendly greeting"},
+      {ok:closing.test(text),text:formal?"Formal closing":"Friendly closing"},
+      {ok:n>=25 && n<=45,text:n+" words including greeting and closing. Aim for about 30."},
+      {ok:!mismatch.test(formal ? text : text.replace(/\bSie (ist|hat|liegt|steht|kommt|wohnt|heißt)\b/g,"")),text:formal?"Check formal address (Sie)":"Check informal address (du)"}
+    ];
+  }
+
   function message(item, opts) {
-    const area = h("textarea", { id: `${item.id}-text`, spellcheck: "false", placeholder: item.formal ? "Sehr geehrte Frau ... / Sehr geehrter Herr ..." : "Liebe ... / Lieber ... / Hallo ..." });
+    const area = h("textarea", { id: `${item.id}-text`, spellcheck: "false", "aria-label": "Ihre Nachricht", placeholder: opts.strict ? "" : item.formal ? "Sehr geehrte Frau ... / Sehr geehrter Herr ..." : "Liebe ... / Lieber ... / Hallo ..." });
     const count = h("span", { class: "label" }, "0 words");
     const after = h("div");
     const pointScores = item.points.map(() => null);
@@ -4971,19 +5259,6 @@ window.A1_EXAM_SS = {
 
       count.textContent = `${n} words${n < 30 ? " · aim for about 30" : ""}`;
     });
-
-    function autoChecks(text) {
-      const greet = /^(liebe|lieber|hallo|hi|sehr geehrte|sehr geehrter|guten tag)/im.test(text.trim());
-      const close = /(grüße|gruß|grüßen|tschüss|bis bald)/i.test(text);
-      const n = wordCount(text);
-
-      return [
-        { ok: greet, text: item.formal ? "Formal greeting (Sehr geehrte/r ...)" : "Greeting (Liebe/Lieber/Hallo ...)" },
-        { ok: close, text: item.formal ? "Closing (Mit freundlichen Grüßen)" : "Closing (Viele Grüße / Liebe Grüße)" },
-        { ok: n >= 25, text: `Length: ${n} words (about 30 expected)` },
-        { ok: !item.formal || !/\b(du|dich|dir|dein)\b/i.test(text), text: item.formal ? "Uses Sie, not du" : "Uses du with a friend" },
-      ];
-    }
 
     function scoreButtons(options, onPick) {
       const btns = options.map(([label, value]) =>
@@ -5010,15 +5285,19 @@ window.A1_EXAM_SS = {
 
       revealed = true;
       area.readOnly = true;
+      if (!area.value.trim()) {
+        pointScores.fill(0);
+        formScore = 0;
+      }
 
-      const checks = autoChecks(area.value);
+      const checks = autoChecks(item,area.value);
 
       add(clear(after), 
         h(
           "div",
           { class: "stack" },
-          h("div", { class: "panel stack-sm" }, h("span", { class: "label" }, "Automatic checks"), checks.map((c) => h("div", { style: { color: c.ok ? "var(--ok)" : "var(--bad)" } }, `${c.ok ? "✓" : "✗"} ${c.text}`))),
-          h(
+          h("div", { class: "panel stack-sm",role:"status" }, h("span", { class: "label" }, "Automatic checks · suggestions only. Review each point yourself."), checks.map((c) => h("div", { style: { color: c.ok ? "var(--ok)" : "var(--bad)" } }, `${c.ok ? "✓" : "Review ·"} ${c.text}`))),
+          !area.value.trim() ? h("p", null, "Blank message · 0/10") : h(
             "div",
             { class: "panel stack" },
             h("span", { class: "label" }, "Score yourself like the examiner (10 points)"),
@@ -5070,15 +5349,15 @@ window.A1_EXAM_SS = {
       h("ol", { style: { margin: 0, paddingLeft: "24px", fontSize: "18px" } }, item.points.map((p) => h("li", null, p))),
       h("p", { class: "muted small" }, "Write about 30 words. Cover all three points, in order. Add a greeting and a closing."),
       area,
-      count,
+      opts.strict ? null : count,
       doneBtn ? h("div", { class: "row" }, doneBtn) : null,
       after
     );
 
-    return { el, max: 10, score, reveal, complete: () => !pointScores.includes(null) && formScore !== null };
+    return { el, text: () => area.value, max: 10, score, reveal, complete: () => !pointScores.includes(null) && formScore !== null };
   }
 
-  window.A1.items = { question, hoeren, lesen, form, message };
+  window.A1.items = { autoChecks, formMatches, question, hoeren, lesen, form, message };
 })();
 
 // ---- practice-view.js
@@ -5141,12 +5420,21 @@ window.A1_EXAM_SS = {
       }
 
       const item = queue[i];
+      (getState().exposed ??= {})[item.id] = true;
+      save();
       const nextBtn = h("button", { class: "primary", hidden: true, onclick: () => { i += 1; show(); } }, "Next task →");
-      let answeredParts = 0;
+      let answeredParts = 0, earned = 0, possible = 0;
 
       const r = render(item, {
         exam: false,
-        onAnswer: (ok) => {
+        onAnswer: (ok, points = Number(ok), max = 1) => {
+          const stats = getState().practice ??= {};
+          const row = stats[title] ??= {points:0, max:0, attempts:0};
+          earned += points;
+          possible += max;
+          row.points += points;
+          row.max += max;
+          row.attempts++;
           answeredParts += 1;
           total += 1;
 
@@ -5155,6 +5443,8 @@ window.A1_EXAM_SS = {
           recordSkill(skill, ok, r && r.max === answeredParts ? item.id : null);
 
           if (!r || answeredParts >= r.max) {
+            const first = getState().firstScores ??= {};
+            first[item.id] ??= {points:earned, max:possible, mode:"Practice", at:Date.now()};
             markTask(skill);
             getState().seen[item.id] = r.score() === r.max ? 1 : 0;
             save();
@@ -5178,6 +5468,26 @@ window.A1_EXAM_SS = {
   }
 
   // ---------- Hören ----------
+  function officialListening() {
+    const base="https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/";
+    const link=(href,label)=>h("a",{href,target:"_blank",rel:"noopener"},label);
+    const recordings=["modellsatz","uebungssatz01","uebungssatz02"].map((file,i)=>{
+      const title=["Modellsatz","Übungssatz 01","Übungssatz 02"][i];
+      const audio=h("audio",{controls:true,preload:"none","aria-label":title,
+        src:"https://goethemp4s.akamaized.net/resources/files/mp430/pruefungstraining_"+(i+1)+"_hoeren_a1_erwachsene.mp4"});
+      const status=h("span",{role:"status",class:"small muted"});
+      audio.onplay=()=>{
+        tts.stop();
+        for (const other of document.querySelectorAll("audio")) if(other!==audio) other.pause();
+      };
+      audio.onerror=()=>{ status.textContent="Recording unavailable here. Use the Goethe link below."; };
+      return h("div",{class:"stack-sm"},link(base+"sd_1_"+file+".pdf",title+" · question paper ↗"),audio,status);
+    });
+    return h("details",{class:"panel stack"},h("summary",null,"Official listening · three Goethe papers"),
+      h("p",null,"Open the matching paper first. Play the recording straight through, including the pauses. Save sets 01 and 02 for fresh timed checks. Streaming connects to Goethe’s media host."),
+      recordings,link("https://www.goethe.de/ins/de/de/prf/gzsd1/ueb.html","Goethe-Institut recordings and speaking video ↗"));
+  }
+
   function renderHoeren(main) {
     const d = HL();
     const back = () => renderHoeren(main);
@@ -5194,6 +5504,7 @@ window.A1_EXAM_SS = {
         { class: "stack-lg" },
         header("Hören · 15 points · about 20 minutes", "Listening", "Read the question before you press play, so you know what to listen for. Wrong options are usually mentioned in the audio too: listen for the change (\"Nein, nicht um neun, um zehn\")."),
         tip,
+        officialListening(),
         partList(main, parts),
         h("div", { class: "panel stack-sm" }, h("span", { class: "label" }, "Warm-up"), h("p", null, "Times, prices and numbers decide most answers. A round of the numbers drill before listening practice helps."), h("div", { class: "row" }, h("a", { class: "btn", href: "#zahlen" }, "Open Zahlen drill")))
       )
@@ -5314,7 +5625,8 @@ window.A1_EXAM_SS = {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        header("Sprechen Teil 1 · 3 points", "Introduce yourself", "You get cards with seven keywords. Say one sentence for each. Then the examiner asks you to spell something and say a number. This part is 100% predictable: memorize it."),
+        window.A1.recorder(),
+        header("Sprechen Teil 1 · 3 points", "Introduce yourself", "You get cards with seven keywords. Say one sentence for each. Then the examiner asks you to spell something and say a number. Be ready for a different spelling or number prompt."),
         h("div", { class: "grid-2" }, fields),
         h("div", { class: "panel stack-sm" }, h("div", { class: "row-between" }, h("span", { class: "label" }, "Your introduction"), speakButton(() => introText(profile) || d.sample)), out),
         h(
@@ -5357,7 +5669,7 @@ window.A1_EXAM_SS = {
           "div",
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 2 · Your partner asks you"),
-          h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.q, { voice: "m" }) }, "▶ Hear the question"), h("span", { class: "muted small" }, `Card: ${partner.word}`)),
+          h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.q, { voice: "m" }) }, "▶ Hear the question"), null),
           h("p", { class: "small muted" }, "Answer out loud in a full sentence, then compare."),
           h("div", { class: "row" }, h("button", { onclick: (e) => { e.currentTarget.disabled = true; add(reveal, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Q: "), partner.q), h("div", null, h("b", null, "A: "), partner.a, " ", speakButton(partner.a)), h("div", { class: "small muted" }, partner.en)), rate()); } }, "Show sample answer")),
           reveal
@@ -5381,6 +5693,7 @@ window.A1_EXAM_SS = {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
+        window.A1.recorder(),
         header("Sprechen Teil 2 · 6 points", "Ask and answer", "You draw a card with a topic and a word. Ask your partner a question that uses the word. Then answer your partner's question. Short is fine; a correct question is what scores."),
         theme.note ? h("p", { class: "small muted" }, theme.note) : null,
         h("div", { class: "row" }, h("div", { class: "topic-card" }, h("span", { class: "label" }, `Thema: ${theme.thema}`), h("div", { class: "w" }, mine.word))),
@@ -5419,6 +5732,7 @@ window.A1_EXAM_SS = {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
+        window.A1.recorder(),
         header("Sprechen Teil 3 · 6 points", "Make a request", "You get a picture card. Ask your partner for something, or to do something, politely. Then react to your partner's request. \"Können Sie bitte ...?\" or \"Ich hätte gern ...\" works for almost every card."),
         h(
           "div",
@@ -5432,8 +5746,8 @@ window.A1_EXAM_SS = {
           "div",
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 2 · Your partner asks you"),
-          h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.request, { voice: "m" }) }, "▶ Hear the request"), h("div", { class: "emoji-card", style: { width: "72px", height: "72px", fontSize: "36px" } }, partner.icon)),
-          h("p", { class: "small muted" }, "React out loud: agree, or politely say no with a reason."),
+          h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.request, { voice: "m" }) }, "▶ Hear the request"), null),
+          h("p", { class: "small muted" }, pick(["Agree and ask a follow-up question.", "Politely refuse and explain why.", "Ask for clarification, then answer."])),
           h("div", { class: "row" }, h("button", { onclick: (e) => { e.currentTarget.disabled = true; add(reveal2, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Request: "), partner.request), h("div", null, h("b", null, "Reaction: "), partner.response), h("div", { class: "small muted" }, "Saying no is fine too: Nein, tut mir leid, ich habe leider keinen ...")), rate()); } }, "Show sample reaction")),
           reveal2
         ),
@@ -5482,382 +5796,369 @@ window.A1_EXAM_SS = {
 })();
 
 // ---- mock-view.js
-/* Probeprüfung: a full mock exam in the real order and format, scored like Goethe (raw 15 per part, scaled to 100, pass at 60). */
+/* Guided practice and a continuous timed exam share tasks, scoring and history. */
 (function () {
-  const { h, add, clear, sample, shuffle, pick, getState, save, markTask, route, tts, items } = window.A1;
+  const {h, add, clear, sample, shuffle, pick, getState, save, markTask, route, tts, items, onLeave} = window.A1;
+  const parts = {hoeren:"Hören", lesen:"Lesen", schreiben:"Schreiben", sprechen:"Sprechen"};
+  const scaled = raw => Math.round(raw * 166 / 100);
+  const grade = n => n >= 90 ? "sehr gut" : n >= 80 ? "gut" : n >= 70 ? "befriedigend" : n >= 60 ? "ausreichend" : "nicht bestanden";
+  const lastMock = () => getState().mocks.at(-1) || null;
+  const score = r => scaled(r.hoeren + r.lesen + Math.round(r.schreiben) + Math.round(r.sprechen));
+  const button = (label, onclick, style="primary") => h("button",{class:style, onclick},label);
+  const box = (...children) => h("div",{class:"panel stack"},children);
+  const note = text => h("p",{class:"small muted"},text);
+  const heading = text => h("h2",null,text);
+  const show = (main,...children) => {
+    add(clear(main), h("div",{class:"stack-lg"},children));
+    window.scrollTo(0,0);
+  };
+  const exposed = id => Boolean(getState().exposed?.[id] || getState().seen[id] !== undefined);
 
-  const SECTIONS = [
-    { key: "hoeren", name: "Hören", minutes: 20 },
-    { key: "lesen", name: "Lesen", minutes: 25 },
-    { key: "schreiben", name: "Schreiben", minutes: 20 },
-    { key: "sprechen", name: "Sprechen", minutes: 15 },
-  ];
-
-  function grade(total) {
-    if (total >= 90) return "sehr gut";
-
-    if (total >= 80) return "gut";
-
-    if (total >= 70) return "befriedigend";
-
-    if (total >= 60) return "ausreichend";
-
-    return "nicht bestanden";
-  }
-
-  function scaled(raw) {
-    return Math.round((raw * 100) / 60);
-  }
-
-  function lastMock() {
-    const mocks = getState().mocks;
-
-    return mocks.length ? mocks[mocks.length - 1] : null;
-  }
-
-  function timer(minutes) {
-    const el = h("span", { class: "timer" });
-    const end = Date.now() + minutes * 60000;
-
-    const tick = () => {
-      const left = Math.round((end - Date.now()) / 1000);
-      const abs = Math.abs(left);
-      const text = `${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, "0")}`;
-
-      el.textContent = left >= 0 ? text : `+${text} over time`;
-      el.classList.toggle("over", left < 0);
-    };
-
-    tick();
-
-    const id = setInterval(tick, 1000);
-
-    window.A1.onLeave(() => clearInterval(id));
-
-    return { el, stop: () => clearInterval(id) };
-  }
-
-  function buildExam() {
-    const hl = window.A1_EXAM_HL;
-    const ss = window.A1_EXAM_SS;
-    const threes = hl.lesen1.filter((t) => t.statements.length === 3);
-    const twos = hl.lesen1.filter((t) => t.statements.length === 2);
-
+  function buildExam(reserve = false) {
+    const hl = reserve ? window.A1_PAPER : window.A1_EXAM_HL;
+    const ss = reserve ? window.A1_PAPER : window.A1_EXAM_SS;
+    const draw = (pool,n) => shuffle(pool).sort((a,b) => Number(exposed(a.id))-Number(exposed(b.id))).slice(0,n);
+    const group = (pool,n,teil) => draw(pool,n).map(it => ({it,teil}));
+    const letters = shuffle([2,3]).map(n => {
+      const [it] = draw(hl.lesen1.filter(x=>x.statements.length===n),1);
+      return {it:{...it, statements:shuffle(it.statements)},teil:1};
+    });
     return {
-      hoeren: [
-        ...sample(hl.hoeren1, 6).map((it) => ({ teil: 1, it })),
-        ...sample(hl.hoeren2, 4).map((it) => ({ teil: 2, it })),
-        ...sample(hl.hoeren3, 5).map((it) => ({ teil: 3, it })),
-      ],
-      lesen: [{ teil: 1, it: pick(threes) }, { teil: 1, it: pick(twos) }, ...sample(hl.lesen2, 5).map((it) => ({ teil: 2, it })), ...sample(hl.lesen3, 5).map((it) => ({ teil: 3, it }))],
-      schreiben: { form: pick(ss.schreiben1), message: pick(ss.schreiben2) },
-      sprechen: { themes: sample(ss.sprechen2, 2), cards: sample(ss.sprechen3, 4) },
+      hoeren:[...group(hl.hoeren1,6,1), ...group(hl.hoeren2,4,2), ...group(hl.hoeren3,5,3)],
+      lesen:[...letters, ...group(hl.lesen2,5,2), ...group(hl.lesen3,5,3)],
+      form:draw(ss.schreiben1,1)[0], message:draw(ss.schreiben2,1)[0],
+      themes:sample(ss.sprechen2,2), cards:sample(ss.sprechen3,4)
     };
   }
 
-  function start(main) {
-    const exam = buildExam();
-    const result = { at: Date.now() };
+  function start(main,strict,reserve=false) {
+    const exam = buildExam(reserve);
+    const result = {at:Date.now(), mode:strict ? "Timed" : "Guided", reserve, ids:[], repeated:0, review:[]};
+    let active = true;
+    let stage = 0;
+    let clock;
+    const warnExit = e => { if (active) { e.preventDefault(); e.returnValue = ""; } };
+    const cleanup = () => {
+      active = false;
+      stage++;
+      clearInterval(clock);
+      window.removeEventListener("beforeunload",warnExit);
+      document.body.classList.remove("in-exam");
+      window.A1.guardExam = null;
+    };
+    const leave = () => !active || confirm("Leave this exam? This unfinished attempt will be lost.");
+    window.A1.guardExam = leave;
+    document.body.classList.add("in-exam");
+    window.addEventListener("beforeunload",warnExit);
+    onLeave(cleanup);
 
-    runSection(main, 0, exam, result);
-  }
-
-  function shell(main, section, index, content, onSubmit, submitLabel) {
-    const t = timer(section.minutes);
-    const submit = h(
-      "button",
-      {
-        class: "primary",
-        onclick: () => {
-          tts.stop();
-
-          if (onSubmit() === false) return;
-
-          t.stop();
-        },
-      },
-      submitLabel || `Finish ${section.name}`
-    );
-
-    add(clear(main), 
-      h(
-        "div",
-        { class: "stack-lg" },
-        h(
-          "div",
-          { class: "panel row-between" },
-          h("div", { class: "stack-sm" }, h("span", { class: "label" }, `Probeprüfung · part ${index + 1} of 4`), h("b", null, section.name)),
-          t.el
-        ),
-        content,
-        h("div", { class: "row" }, submit)
-      )
-    );
-  }
-
-  function teilHeading(text, sub) {
-    return h("div", { class: "rule-title stack-sm" }, h("h2", null, text), sub ? h("span", { class: "muted small" }, sub) : null);
-  }
-
-  function runSection(main, index, exam, result) {
-    if (index >= SECTIONS.length) {
-      finish(main, result);
-
-      return;
+    function expose(list) {
+      const seen = getState().exposed ??= {};
+      for (const it of list) {
+        if (exposed(it.id)) result.repeated++;
+        result.ids.push(it.id);
+        seen[it.id] = true;
+      }
+      save();
+    }
+    function timed(title,minutes,content,label,done,deadline=Date.now()+minutes*60000) {
+      const timer = h("span",{class:"timer",role:"timer"});
+      const id = ++stage;
+      const submit = () => {
+        if (!active || stage !== id) return;
+        stage++;
+        clearInterval(clock);
+        tts.stop();
+        if (!strict && Date.now()>deadline) result.overtime = true;
+        done(deadline);
+      };
+      const tick = () => {
+        const left = Math.ceil((deadline-Date.now())/1000);
+        const t = Math.abs(left);
+        timer.textContent = (left<0?"+":"") + Math.floor(t/60) + ":" + String(t%60).padStart(2,"0");
+        timer.classList.toggle("over",left<=60);
+        if (strict && left<=0) submit();
+      };
+      show(main,h("div",{class:"exam-clock panel row-between"}, h("b",null,title),timer),content,
+        label && button(label,submit));
+      clock = setInterval(tick,250);
+      tick();
+      return id;
     }
 
-    const section = SECTIONS[index];
-    const next = () => runSection(main, index + 1, exam, result);
-
-    if (section.key === "hoeren" || section.key === "lesen") {
-      const rendered = exam[section.key].map((x) => ({ teil: x.teil, r: section.key === "hoeren" ? items.hoeren(x.it, x.teil, { exam: true }) : items.lesen(x.it, x.teil, { exam: true }) }));
-      const subs = section.key === "hoeren"
-        ? { 1: "Conversations. You hear each one twice.", 2: "Announcements. You hear each one once.", 3: "Phone messages. You hear each one twice." }
-        : { 1: "Two short texts. Richtig oder Falsch?", 2: "Which ad fits, a or b?", 3: "Signs. Richtig oder Falsch?" };
-      const content = h("div", { class: "stack-lg" });
-      let lastTeil = 0;
-
-      rendered.forEach(({ teil, r }, i) => {
-        if (teil !== lastTeil) {
-          add(content, teilHeading(`Teil ${teil}`, subs[teil]));
-          lastTeil = teil;
+    const opts = {exam:true,strict};
+    const f = items.form(exam.form,opts);
+    const m = items.message(exam.message,opts);
+    const writing = h("section",{class:"stack",id:"writing"},heading("Schreiben · Teil 1"),box(f.el),heading("Teil 2 · Schreiben Sie circa 30 Wörter."),box(m.el));
+    const sections = {};
+    for (const key of ["hoeren","lesen"]) {
+      const root = h("section",{class:"stack-lg"});
+      let index = 1, last = 0;
+      const rows = exam[key].map(({teil,it}) => {
+        if (last!==teil) {
+          const instruction = key==="hoeren" ? ["Sie hören jedes Gespräch zweimal. Kreuzen Sie a, b oder c an.","Sie hören jede Durchsage einmal. Richtig oder falsch?","Sie hören jede Nachricht zweimal. Kreuzen Sie a, b oder c an."] :
+            ["Lesen Sie die Texte. Richtig oder falsch?","Welche Anzeige passt? Kreuzen Sie a oder b an.","Lesen Sie die Schilder. Richtig oder falsch?"];
+          add(root,heading("Teil "+teil), h("p",{lang:"de"},instruction[teil-1]));
+          last=teil;
         }
-
-        add(content, h("div", { class: "panel stack-sm" }, h("span", { class: "label" }, `Aufgabe ${i + 1}`), r.el));
+        const r = items[key](it,teil,opts);
+        const label = "Aufgabe " + index + (r.max>1 ? "–"+(index+r.max-1) : "");
+        const el = h("div",{class:"panel stack-sm"},h("span",{class:"label"},label),r.el);
+        if (key==="lesen" && r.max>1) {
+          r.el.querySelectorAll(".rf").forEach((group,i)=>{
+            group.parentElement.prepend(h("span",{class:"label"},"Nr. "+(index+i)));
+          });
+        }
+        add(root,el);
+        index += r.max;
+        return {it,r,el};
       });
-
-      shell(main, section, index, content, () => {
-        const raw = rendered.reduce((s, x) => s + x.r.score(), 0);
-
-        result[section.key] = raw;
-        rendered.forEach((x) => x.r.reveal());
-        reviewScreen(main, section, raw, content, next);
-      });
-
-      return;
+      sections[key] = {rows,root};
     }
 
-    if (section.key === "schreiben") {
-      const f = items.form(exam.schreiben.form, { exam: true });
-      const m = items.message(exam.schreiben.message, { exam: true });
-      const content = h("div", { class: "stack-lg" }, teilHeading("Teil 1", "Fill in the form. 5 points."), h("div", { class: "panel" }, f.el), teilHeading("Teil 2", "Write about 30 words. 10 points."), h("div", { class: "panel" }, m.el));
+    function evaluate(key,next) {
+      const {rows,root} = sections[key];
+      result[key] = rows.reduce((sum,{it,r}) => {
+        result.review.push({id:it.id,answers:r.answers(),points:r.score(),max:r.max});
+        r.reveal();
+        return sum+r.score();
+      },0);
+      if (strict) return next();
+      const proceed = () => { tts.stop(); next(); };
+      show(main,box(heading(parts[key]),h("div",{class:"readout"},result[key]+"/15"),button("Continue →",proceed)),root,button("Continue →",proceed));
+    }
 
-      shell(main, section, index, content, () => {
-        f.reveal();
-        m.reveal();
+    function reviewWriting() {
+      f.reveal();
+      m.reveal();
+      const warn = h("p",{role:"status"});
+      show(main,recording,heading("Schreiben · review"),note("Form "+f.score()+"/5 · Rate each message criterion below."),
+        writing, warn, button("Save score & continue to Sprechen",()=>{
+          if (!m.complete()) {warn.textContent="Score all four rows of your message first."; return;}
+          result.schreiben=f.score()+Math.round(m.score());
+          result.review.push({id:exam.form.id,answers:f.answers(),points:f.score(),max:5},
+            {id:exam.message.id,text:m.text(),points:m.score(),max:10});
+          if (strict) rateSpeaking();
+          else speaking();
+        }));
+    }
 
-        const done = h("button", { class: "primary" }, "Save score & continue to Sprechen");
-        const warn = h("span", { class: "muted small" });
+    function written(deadline) {
+      expose(exam.lesen.map(x=>x.it));
+      if (strict) {
+        expose([exam.form,exam.message]);
+        const jump = (label,target) => button(label,()=>target.scrollIntoView(),"ghost");
+        const reading = sections.lesen.root;
+        timed("Lesen + Schreiben",45,[
+          h("div",{class:"row exam-jump"},jump("Lesen",reading),jump("Schreiben",writing)),
+          note("Both sections share this clock. Review both before handing in."),reading,writing,
+          jump("Back to Lesen",reading)
+        ],"Hand in both sections",()=>evaluate("lesen",speaking),deadline);
+      } else {
+        timed("Lesen",25,sections.lesen.root,"Finish Lesen",()=>evaluate("lesen",()=>{
+          expose([exam.form,exam.message]);
+          timed("Schreiben",20,writing,"Hand in Schreiben",reviewWriting);
+        }));
+      }
+    }
 
-        done.addEventListener("click", () => {
-          if (!m.complete()) {
-            warn.textContent = "Score all four rows of your message first (scroll up).";
-
-            return;
+    async function stream(id,status) {
+      const current = () => active && id===stage;
+      const pause = ms => new Promise(resolve=>setTimeout(resolve,ms));
+      const rows = sections.hoeren.rows;
+      const began = Date.now();
+      for (const [i,{r,el}] of rows.entries()) {
+        if (!current()) return;
+        el.scrollIntoView({block:"start"});
+        el.classList.add("listening");
+        status.textContent = "Aufgabe "+(i+1)+" · Lesen Sie zuerst die Aufgabe.";
+        await pause(9000);
+        for (let n=1;n<=r.plays;n++) {
+          if (!current()) return;
+          status.textContent = "Aufgabe "+(i+1)+" · "+n+"/"+r.plays;
+          while (!await tts.speakLines(r.lines,{rate:1})) {
+            if (!current()) return;
+            result.audioIssue=true;
+            await new Promise(resolve=>{
+              status.textContent = "Audio failed. Check your German voice. The clock is running. ";
+              add(status,button("Retry audio",resolve));
+            });
+            if (!current()) return;
+            status.textContent="Retrying audio";
           }
-
-          result.schreiben = f.score() + m.score();
-          next();
-        });
-        add(clear(main), 
-          h(
-            "div",
-            { class: "stack-lg" },
-            h("div", { class: "panel stack-sm" }, h("span", { class: "label" }, "Schreiben · review"), h("p", null, `Form: ${f.score()}/5. Now score your message honestly with the examiner's criteria below.`)),
-            content,
-            h("div", { class: "row" }, done, warn)
-          )
-        );
-      }, "Hand in Schreiben");
-
-      return;
+          await pause(3000);
+        }
+        el.classList.remove("listening");
+        // Longer dialogue slots leave five minutes at the end for checking.
+        const endSeconds = i<6 ? (i+1)*72 : i<10 ? 432+(i-5)*32 : 560+(i-9)*68;
+        await pause(Math.max(6000,began+endSeconds*1000-Date.now()));
+      }
+      if (current()) status.textContent="Audio complete. Check your answers until time expires.";
     }
 
-    runSprechen(main, section, index, exam, result, next);
-  }
+    const tasks = [];
+    let recording;
+    function speaking() {
+      const intro = window.A1.practice.introText(getState().profile) || window.A1_EXAM_SS.sprechen1.sample;
+      const partner = text => button("▶ Hear partner",async e=>{
+        const el=e.currentTarget;
+        el.disabled=true;
+        const ok=await tts.speak(text,{voice:"m",rate:strict?1:undefined});
+        if (!ok) { result.audioIssue=true; el.textContent="Audio failed · retry"; }
+        el.disabled=false;
+      });
+      const task = (title,body,max,example) => tasks.push({title,body,max,example});
+      task("Stellen Sie sich vor.",window.A1_EXAM_SS.sprechen1.keywords.join(" · "),1,intro);
+      task("Buchstabieren Sie bitte "+pick(["Ihren Nachnamen","Ihren Wohnort","Ihre Straße"])+".","",1,"Say every letter using German letter names.");
+      task("Wie ist Ihre "+pick(["Telefonnummer","Postleitzahl","Hausnummer"])+"?","",1,"Say the requested number clearly.");
+      for (const theme of exam.themes) {
+        const [mine,other]=shuffle(theme.cards);
+        task("Fragen Sie · "+theme.thema,h("div",{class:"topic-card"},mine.word),2,mine.q);
+        task("Antworten Sie · "+theme.thema,partner(other.q),1,other.q+" · "+other.a);
+      }
+      for (let i=0;i<4;i+=2) {
+        const [mine,other]=exam.cards.slice(i,i+2);
+        task("Formulieren Sie eine Bitte.",h("div",{class:"emoji-card",role:"img","aria-label":mine.label},mine.icon),2,mine.request);
+        task("Reagieren Sie.",partner(other.request),1,other.request+" · "+other.response);
+      }
+      if (!strict) return rateSpeaking();
+      let i=0;
+      const stageBox=h("div");
+      const next=()=>{
+        if (i===tasks.length) return;
+        tts.stop();
+        const task=tasks[i++];
+        add(clear(stageBox),box(note("Aufgabe "+i+" / "+tasks.length),heading(task.title),task.body,
+          i<tasks.length ? button("Next prompt",next) : note("Finish when you have spoken your response.")));
+      };
+      next();
+      recording=window.A1.recorder();
+      timed("Sprechen",15,[note("Answer aloud. You may record locally. Rate yourself after hand-in."),recording,stageBox],
+        "Hand in Sprechen",()=>{recording.stopRecording?.(); result.shown=i; reviewWriting();});
+    }
 
-  function reviewScreen(main, section, raw, content, next) {
-    add(clear(main), 
-      h(
-        "div",
-        { class: "stack-lg" },
-        h("div", { class: "panel row-between" }, h("div", { class: "stack-sm" }, h("span", { class: "label" }, `${section.name} · result`), h("div", { class: "readout" }, `${raw}/15`, h("small", null, ` = ${scaled(raw)} of 25 points`))), h("button", { class: "primary", onclick: next }, "Continue →")),
-        h("p", { class: "muted" }, "Your answers are marked below. Open the transcripts to see what you missed."),
-        content,
-        h("div", { class: "row" }, h("button", { class: "primary", onclick: next }, "Continue →"))
-      )
-    );
-    window.scrollTo(0, 0);
-  }
-
-  // Sprechen is self-rated: Teil 1 (3), Teil 2 four actions x 1.5 (6), Teil 3 four actions x 1.5 (6).
-  function runSprechen(main, section, index, exam, result, next) {
-    const ratings = [];
-    const profile = getState().profile;
-    const intro = window.A1.practice.introText(profile);
-    const [t1, t2] = exam.sprechen.themes;
-    const [c1, c2, c3, c4] = exam.sprechen.cards;
-    const [w1, w2] = [shuffle(t1.cards), shuffle(t2.cards)];
-
-    const rateRow = (max, onRate) => {
-      const opts = [["Fluent and clear", max], ["With mistakes, understandable", max / 2], ["Could not", 0]];
-      const btns = opts.map(([label, v]) => h("button", { class: "ghost", onclick: () => { btns.forEach((b) => b.classList.remove("selected")); btns[opts.findIndex((o) => o[1] === v)].classList.add("selected"); onRate(v); } }, label));
-
-      return h("div", { class: "row" }, btns);
-    };
-
-    const task = (label, body, max, sampleText) => {
-      const idx = ratings.length;
-      const reveal = h("div");
-
-      ratings.push(null);
-
-      return h(
-        "div",
-        { class: "panel stack" },
-        h("span", { class: "label" }, label),
-        body,
-        h("div", { class: "row" }, h("button", { class: "ghost", onclick: (e) => { e.currentTarget.disabled = true; add(reveal, h("div", { class: "feedback small" }, sampleText)); } }, "Show sample")),
-        reveal,
-        h("span", { class: "label" }, `Rate yourself (${max} points)`),
-        rateRow(max, (v) => (ratings[idx] = v))
-      );
-    };
-
-    const ask = (text) => h("button", { class: "primary", onclick: () => tts.speak(text, { voice: "m" }) }, "▶ Hear partner");
-
-    const content = h(
-      "div",
-      { class: "stack-lg" },
-      h("p", { class: "muted" }, "Speak every answer out loud before you show the sample. Rate yourself honestly: in the real exam an examiner does this."),
-      teilHeading("Teil 1", "Introduce yourself, spell your name, say your phone number."),
-      task("Sich vorstellen: Name, Alter, Land, Wohnort, Sprachen, Beruf, Hobby. Then spell your family name and say your phone number.", h("div", { class: "row" }, (window.A1_EXAM_SS.sprechen1.keywords || []).map((k) => h("span", { class: "chip" }, k))), 3, intro || window.A1_EXAM_SS.sprechen1.sample),
-      teilHeading("Teil 2", `Themen: ${t1.thema}, then ${t2.thema}.`),
-      task(`Ask a question · Thema ${t1.thema}`, h("div", { class: "topic-card", style: { alignSelf: "flex-start" } }, h("span", { class: "label" }, t1.thema), h("div", { class: "w" }, w1[0].word)), 1.5, w1[0].q),
-      task("Answer your partner", h("div", { class: "row" }, ask(w1[1].q)), 1.5, `${w1[1].q} · ${w1[1].a}`),
-      task(`Ask a question · Thema ${t2.thema}`, h("div", { class: "topic-card", style: { alignSelf: "flex-start" } }, h("span", { class: "label" }, t2.thema), h("div", { class: "w" }, w2[0].word)), 1.5, w2[0].q),
-      task("Answer your partner", h("div", { class: "row" }, ask(w2[1].q)), 1.5, `${w2[1].q} · ${w2[1].a}`),
-      teilHeading("Teil 3", "Make a request with the picture card, then react to your partner."),
-      task("Make a request", h("div", { class: "emoji-card" }, c1.icon), 1.5, c1.request),
-      task("React to your partner", h("div", { class: "row" }, ask(c2.request), h("div", { class: "emoji-card", style: { width: "72px", height: "72px", fontSize: "36px" } }, c2.icon)), 1.5, c2.response),
-      task("Make a request", h("div", { class: "emoji-card" }, c3.icon), 1.5, c3.request),
-      task("React to your partner", h("div", { class: "row" }, ask(c4.request), h("div", { class: "emoji-card", style: { width: "72px", height: "72px", fontSize: "36px" } }, c4.icon)), 1.5, c4.response)
-    );
-
-    const warn = h("span", { class: "muted small" });
-
-    shell(
-      main,
-      section,
-      index,
-      h("div", { class: "stack" }, content, warn),
-      () => {
-        if (ratings.includes(null)) {
-          warn.textContent = `Rate all ${ratings.length} tasks first (${ratings.filter((r) => r === null).length} left).`;
-
-          return false;
+    function rateSpeaking() {
+      const warn=h("p",{role:"status"});
+      const rows=tasks.map((t,i)=>{
+        if (strict && i>=result.shown) { t.points=0; return box(t.title,"Unseen · 0"); }
+        const choices=h("div",{class:"row"});
+        for (const [name,value] of [["Complete and clear",t.max],["Partly fulfilled",t.max/2],["Missing or unclear",0]]) {
+          add(choices,button(name,e=>{
+            t.points=value;
+            for (const b of choices.children) b.setAttribute("aria-pressed",String(b===e.currentTarget));
+          },"ghost"));
         }
+        return box(heading((i+1)+". "+t.title),t.body,h("details",null,h("summary",null,"Show sample"),t.example),note("Up to "+t.max+" points"),choices);
+      });
+      const finish=()=>{
+        if (tasks.some(t=>t.points==null)) {warn.textContent="Rate all 11 tasks first."; return;}
+        clearInterval(clock);
+        tts.stop();
+        result.sprechen=Math.round(tasks.reduce((s,t)=>s+t.points,0));
+        result.ratings=tasks.map(({title,points,max,example})=>({title,points,max,example}));
+        cleanup();
+        finishExam(main,result);
+      };
+      const content=[heading("Sprechen · self-assessment"),note("Give full credit for a complete, intelligible response even with minor errors. These are practice weights. Ask a partner to check."),rows,warn];
+      if (strict) show(main,recording,content,button("Finish Sprechen",finish));
+      else {
+        const end=Date.now()+900000;
+        show(main,h("div",{class:"exam-clock panel timer"}),window.A1.recorder(),content,button("Finish Sprechen",finish));
+        const timer=main.querySelector(".timer");
+        const tick=()=>{const left=Math.ceil((end-Date.now())/1000);timer.textContent="Sprechen · "+Math.ceil(left/60)+" min remaining"; if(left<0) result.overtime=true;};
+        tick(); clock=setInterval(tick,1000);
+      }
+    }
 
-        result.sprechen = ratings.reduce((a, b) => a + b, 0);
-        next();
-      },
-      "Finish Sprechen"
-    );
+    expose(exam.hoeren.map(x=>x.it));
+    const status=h("p",{role:"status",class:"audio-progress"});
+    const id=timed("Hören",20,[status,sections.hoeren.root],strict?null:"Finish Hören",
+      deadline=>evaluate("hoeren",()=>written(deadline+45*60000)));
+    if (strict) stream(id,status);
   }
 
-  function finish(main, result) {
-    const total = scaled(result.hoeren + result.lesen + result.schreiben + result.sprechen);
-    const written = scaled(result.hoeren + result.lesen + result.schreiben);
-    const entry = Object.assign({}, result, { total, written });
-    const passed = total >= 60;
+  function review(entry) {
+    if (!entry.review) return note("No saved responses");
+    const detail=h("details",null,h("summary",null,"Review answers"));
+    const sources = [...Object.values(window.A1_EXAM_HL), ...Object.values(window.A1_PAPER),
+      window.A1_EXAM_SS.schreiben1, window.A1_EXAM_SS.schreiben2].flat();
+    const missed = entry.review.filter(row=>row.points<row.max);
+    add(detail,note(missed.length+" tasks below full marks · shown first"));
+    for (const row of [...missed,...entry.review.filter(row=>row.points===row.max)]) {
+      const item=sources.find(x=>x.id===row.id);
+      if (!item) continue;
+      const script=Array.isArray(item.script)?item.script.map(x=>x.text).join(" "):item.script;
+      const info=item.text || script || item.sign || item.task || item.situation;
+      const first=getState().firstScores?.[row.id];
+      const title=row.id+" · "+row.points+"/"+row.max+(first && first.at<entry.at?" · first "+first.points+"/"+first.max:"");
+      add(detail,h("details",{class:"panel"},h("summary",null,title),
+        h("p",{class:"doc"},info),item.a? note("a · "+item.a.text+" / b · "+item.b.text):null,
+        row.answers?.map(a=>h("p",null,a.prompt || item.intro || item.statement || "", " · You chose ",a.chosen||"—"," · Key ",a.expected)),
+        item.points ? [item.points.join(" · "),h("p",{class:"doc"},row.text||"Blank"),note(item.sample)] : null));
+    }
+    add(detail,entry.ratings?.map(t=>h("p",null,t.title," · ",t.points+"/"+t.max," · ",t.example)),
+      button("Clear saved responses",()=>{
+        if (!confirm("Remove these responses and message? Your score will stay.")) return;
+        delete entry.review;
+        delete entry.ratings;
+        save();
+        detail.replaceWith(note("Responses cleared"));
+      },"ghost"));
+    return detail;
+  }
 
-    getState().mocks.push(entry);
+  function finishExam(main,r) {
+    r.total=score(r);
+    r.written=scaled(r.hoeren+r.lesen+r.schreiben);
+    const first=getState().firstScores ??= {};
+    for (const {id,points,max} of r.review) first[id] ??= {points,max,mode:r.mode,at:r.at};
+    getState().mocks.push(r);
     save();
     markTask("mock");
-
-    const rows = SECTIONS.map((s) => {
-      const raw = result[s.key];
-
-      return h("tr", null, h("td", null, s.name), h("td", { class: "mono" }, `${raw}/15`), h("td", { class: "mono" }, `${scaled(raw)}/25`));
-    });
-
-    const weakest = SECTIONS.slice().sort((a, b) => result[a.key] - result[b.key])[0];
-
-    add(clear(main), 
-      h(
-        "div",
-        { class: "stack-lg" },
-        h(
-          "div",
-          { class: "panel stack" },
-          h("span", { class: "label" }, "Probeprüfung · Ergebnis"),
-          h("div", { class: "readout", style: { fontSize: "56px" } }, String(total), h("small", null, " / 100")),
-          h("div", { class: "meter signal" }, h("i", { style: { width: `${total}%` } }), h("span", { class: "mark", style: { left: "60%" } })),
-          h("div", null, h("span", { class: `chip ${passed ? "ok" : "bad"}` }, passed ? `bestanden · ${grade(total)}` : "nicht bestanden"), h("span", { class: "muted small" }, "  Pass mark: 60")),
-          h("div", { class: "scroll-x" }, h("table", { class: "data" }, h("tr", null, h("th", null, "Part"), h("th", null, "Raw"), h("th", null, "Points")), rows, h("tr", null, h("td", null, h("b", null, "Total")), h("td", null, ""), h("td", { class: "mono" }, h("b", null, `${total}/100`))))),
-          h("p", null, passed ? `You are on track. Keep the daily routine and focus on ${weakest.name}, your lowest part.` : `Focus on ${weakest.name} first: it is your lowest part. Small gains in every part add up, since there is no minimum per part.`)
-        ),
-        h("div", { class: "row" }, h("a", { class: "btn primary", href: `#${weakest.key}` }, `Practice ${weakest.name}`), h("a", { class: "btn", href: "#heute" }, "Back to Heute"))
-      )
-    );
-    window.scrollTo(0, 0);
+    const weak=Object.keys(parts).sort((a,b)=>r[a]-r[b])[0];
+    show(main,box(heading("Probeprüfung · "+r.mode),h("div",{class:"readout"},r.total+"/100"),
+      h("b",null,r.total>=60?"bestanden · "+grade(r.total):grade(r.total)),
+      note("Self-rated estimate · pass at 60 · "+r.repeated+" of "+r.ids.length+" listening, reading and writing tasks previously seen"+(r.overtime?" · overtime":"")+(r.audioIssue?" · audio issue":"")),
+      Object.entries(parts).map(([k,name])=>h("div",{class:"row-between"},name,h("b",null,r[k]+"/15 · ≈"+scaled(r[k])+"/25"))),
+      h("a",{class:"btn primary",href:"#"+weak},"Practice "+parts[weak]),review(r)),
+      button("Exam history",()=>renderIntro(main),"ghost"));
   }
 
   function renderIntro(main) {
-    const mocks = getState().mocks;
-
-    add(clear(main), 
-      h(
-        "div",
-        { class: "stack-lg" },
-        h(
-          "div",
-          { class: "section-head" },
-          h("span", { class: "label" }, "Probeprüfung · about 80 minutes"),
-          h("h1", null, "Full mock exam"),
-          h("p", { class: "muted" }, "All four parts in the real order with the real task counts, timers and play limits. Hören and Lesen are marked automatically. You score Schreiben Teil 2 and Sprechen yourself using the examiner's criteria. A fresh mix of tasks every time.")
-        ),
-        h(
-          "div",
-          { class: "scroll-x" },
-          h(
-            "table",
-            { class: "data" },
-            h("tr", null, h("th", null, "Part"), h("th", null, "Tasks"), h("th", null, "Time"), h("th", null, "Raw points")),
-            h("tr", null, h("td", null, "Hören"), h("td", null, "6 + 4 + 5"), h("td", { class: "mono" }, "~20 min"), h("td", { class: "mono" }, "15")),
-            h("tr", null, h("td", null, "Lesen"), h("td", null, "5 + 5 + 5"), h("td", { class: "mono" }, "25 min"), h("td", { class: "mono" }, "15")),
-            h("tr", null, h("td", null, "Schreiben"), h("td", null, "form + message"), h("td", { class: "mono" }, "20 min"), h("td", { class: "mono" }, "5 + 10")),
-            h("tr", null, h("td", null, "Sprechen"), h("td", null, "3 parts"), h("td", { class: "mono" }, "~15 min"), h("td", { class: "mono" }, "3 + 6 + 6"))
-          )
-        ),
-        h("p", { class: "small muted" }, "Raw points × 1.66 gives the official score out of 100. You pass with 60, and there is no minimum per part."),
-        h("div", { class: "row" }, h("button", { class: "primary", onclick: () => start(main) }, "Start mock exam")),
-        mocks.length
-          ? h(
-              "div",
-              { class: "stack" },
-              h("h2", null, "Your results"),
-              h(
-                "div",
-                { class: "scroll-x" },
-                h(
-                  "table",
-                  { class: "data" },
-                  h("tr", null, h("th", null, "Date"), h("th", null, "Hören"), h("th", null, "Lesen"), h("th", null, "Schreiben"), h("th", null, "Sprechen"), h("th", null, "Total")),
-                  mocks
-                    .slice()
-                    .reverse()
-                    .map((m) => h("tr", null, h("td", { class: "mono" }, new Date(m.at).toLocaleDateString("de-DE")), ["hoeren", "lesen", "schreiben", "sprechen"].map((k) => h("td", { class: "mono" }, `${m[k]}/15`)), h("td", { class: "mono" }, h("b", { style: { color: m.total >= 60 ? "var(--ok)" : "var(--bad)" } }, String(m.total)))))
-                )
-              )
-            )
-          : null
-      )
-    );
+    const mocks=getState().mocks;
+    const used=window.A1_PAPER.hoeren1.some(it=>exposed(it.id));
+    const status=h("p",{role:"status"});
+    const timed=button(used?"Start timed retake":"Start timed exam",()=>start(main,true,true));
+    const mixed=button("Timed · mixed bank",()=>start(main,true),"ghost");
+    timed.disabled=mixed.disabled=true;
+    const check=button("▶ Check both voices",async e=>{
+      const b=e.currentTarget;
+      b.disabled=true;
+      status.textContent="Listening for two German speakers…";
+      const ok=await tts.speakLines([{voice:"f",text:"Guten Tag! Wie heißen Sie?"},{voice:"m",text:"Ich heiße Thomas Braun."}],{rate:1});
+      b.disabled=false;
+      timed.disabled=mixed.disabled=!ok;
+      const same=tts.voiceFor("m")===tts.voiceFor("f");
+      status.textContent=ok?(same?"One voice is used for both speakers. Choose a second voice in Guide if available.":"If you heard both lines clearly, begin."):"Audio failed. Check German voices in Guide and retry.";
+    },"ghost");
+    show(main,h("h1",null,"Full mock exam"),note("65 written minutes and about 15 minutes speaking. Self-rated estimate. Complete all four parts and reach 60/100. Rounded raw scores × 1.66, then round the total."),
+      box(heading("Timed exam"),note("20 minutes of continuous audio, then 45 minutes for reading and writing in either order. Sections close automatically. Feedback follows speaking. Leaving loses the attempt."),
+        note(used?"The reserved paper has been opened. A retake uses familiar material.":"One reserved paper, excluded from drills. Mixed exams prioritize unseen practice items."),
+        check,status,h("div",{class:"row"},timed,mixed)),
+      box(heading("Guided practice"),note("Control playback and review each section. Overtime is recorded. Completed responses including your message stay in this browser until cleared."),
+        button("Start mock exam",()=>start(main,false))),
+      h("table",{class:"data"},Object.values(parts).map((name,i)=>h("tr",null,h("th",null,name),h("td",null,["6 + 4 + 5","5 + 5 + 5","5 + 10","3 + 6 + 6"][i]),h("td",null,[20,25,20,15][i]+" min")))),
+      h("a",{href:"https://www.goethe.de/ins/de/de/prf/gzsd1/ueb.html",target:"_blank",rel:"noopener"},"Goethe recordings, speaking video and fresh papers ↗"),
+      mocks.length ? [heading("Your results"),note("Earlier scores are preserved as recorded. Section scores are raw out of 15."),
+        h("div",{class:"scroll-x"},h("table",{class:"data"},h("tr",null,["Date","Total","Mode",...Object.values(parts)].map(x=>h("th",null,x))),
+          mocks.slice().reverse().map(m=>h("tr",null,h("td",null,new Date(m.at).toLocaleDateString("de-DE")),h("td",null,h("b",null,m.total+"/100")),
+            h("td",null,(m.mode||"Legacy")+(m.overtime?" · overtime":"")+(m.audioIssue?" · audio issue":"")),
+            Object.keys(parts).map(k=>h("td",null,m[k]??"—")))))),
+        mocks.slice().reverse().filter(m=>m.review).map(m=>box(note(new Date(m.at).toLocaleString("de-DE")+" · "+m.mode+" · "+m.repeated+" repeats"),review(m)))] : null);
   }
 
-  window.A1.mock = { lastMock, scaled, grade };
-  route("probe", renderIntro);
+  window.A1.mock={lastMock,scaled,grade,score,buildExam};
+  route("probe",renderIntro);
 })();
 
 // ---- home-view.js
@@ -5873,9 +6174,9 @@ window.A1_EXAM_SS = {
   ];
 
   // Today's skill: the weakest measured skill, else rotate by day.
-  function skillOfTheDay() {
+  function skillOfTheDay(day = dayNumber()) {
     const measured = SKILLS.map((s) => ({ s, acc: skillAccuracy(s.key) })).filter((x) => x.acc !== null);
-    const rotation = SKILLS[dayNumber() % SKILLS.length];
+    const rotation = SKILLS[Math.floor(day / 2) % SKILLS.length];
 
     if (measured.length < SKILLS.length) {
       const untried = SKILLS.find((s) => skillAccuracy(s.key) === null && s.key === rotation.key);
@@ -5885,7 +6186,7 @@ window.A1_EXAM_SS = {
 
     measured.sort((a, b) => a.acc - b.acc);
 
-    return dayNumber() % 2 === 0 ? measured[0].s : rotation;
+    return day % 2 === 0 ? measured[0].s : rotation;
   }
 
   function estimate() {
@@ -5893,10 +6194,9 @@ window.A1_EXAM_SS = {
     const parts = SKILLS.map((s) => {
       const acc = skillAccuracy(s.key);
 
-      return { ...s, acc, points: mock ? window.A1.mock.scaled(mock[s.key]) : acc === null ? null : Math.round(acc * 25) };
+      return { ...s, acc, points: mock ? window.A1.mock.scaled(mock[s.key]) : null };
     });
-    const known = parts.filter((p) => p.points !== null);
-    const total = known.length === SKILLS.length ? known.reduce((sum, p) => sum + p.points, 0) : null;
+    const total = mock?.total ?? null;
 
     return { parts, total, fromMock: Boolean(mock) };
   }
@@ -5916,7 +6216,8 @@ window.A1_EXAM_SS = {
     const t = today();
     const v = window.A1.vocab.summary();
     const g = window.A1.grammar.summary();
-    const skill = skillOfTheDay();
+    const skill = SKILLS.find(x=>x.key===t.focus) || skillOfTheDay();
+    t.focus=skill.key;
     const est = estimate();
     const days = daysUntil(s.settings.examDate);
     const mock = window.A1.mock.lastMock();
@@ -5939,13 +6240,13 @@ window.A1_EXAM_SS = {
     const readiness = h(
       "div",
       { class: "panel stack" },
-      h("div", { class: "panel-head" }, h("h3", null, "Exam readiness"), h("span", { class: "label" }, est.fromMock ? "from last mock" : "estimate from practice")),
+      h("div", { class: "panel-head" }, h("h3", null, "Exam readiness"), h("span", { class: "label" }, est.fromMock ? (mock.mode || "Legacy")+" · self-rated" : "practice only")),
       h(
         "div",
         { class: "stack-sm" },
         h("div", { class: "readout" }, score === null ? "--" : String(score), h("small", null, " / 100 · pass at 60")),
         h("div", { class: "meter signal" }, h("i", { style: { width: `${score || 0}%` } }), h("span", { class: "mark", style: { left: "60%" } })),
-        score === null ? h("p", { class: "small muted" }, "Practice each of the four parts once (or take a mock exam) to see an estimate.") : null
+        score === null ? h("p", { class: "small muted" }, "Complete a mock for a score estimate. Drills are tracked separately.") : null
       ),
       h(
         "div",
@@ -5955,7 +6256,7 @@ window.A1_EXAM_SS = {
             "div",
             { style: { border: "none", padding: "8px 0" } },
             h("div", { class: "label" }, p.name),
-            h("div", { class: "mono", style: { fontSize: "20px", fontWeight: 600 } }, p.points === null ? "--" : `${p.points}/25`),
+            h("div", { class: "mono", style: { fontSize: "20px", fontWeight: 600 } }, p.points === null ? "—" : `≈${p.points}/25`),
             h("div", { class: "meter" }, h("i", { style: { width: `${((p.points || 0) / 25) * 100}%` } }))
           )
         )
@@ -5986,7 +6287,17 @@ window.A1_EXAM_SS = {
         ),
         facts,
         plan,
-        readiness
+        readiness,
+        h("details", {class:"panel"}, h("summary", null, "Practice by task · separate from mocks"),
+          SKILLS.map(({key,name}) => h("p", null, name + " · " + (s.skills[key]?.total || 0) + " responses")),
+          ["Timed","Guided","Practice"].map(mode=>{
+            const scores=Object.values(s.firstScores||{}).filter(x=>x.mode===mode);
+            if (!scores.length) return null;
+            return h("p",null,mode+" · first attempts on written tasks · "+scores.reduce((a,x)=>a+x.points,0)+"/"+scores.reduce((a,x)=>a+x.max,0)+" raw points");
+          }),
+          Object.entries(s.practice || {}).map(([title, r]) => h("p", null, title + " · " + r.points + "/" + r.max + " points in " + r.attempts + " attempts"))),
+        days !== null && days >= 0 ? h("p",{class:"panel"}, v.fresh + " new cards left · " + (s.settings.newPerDay ? "about " + Math.ceil(v.fresh / s.settings.newPerDay) + " study days at your current pace. " : "new cards paused. ") +
+          (days > 14 ? "Take the official baseline now. Save the two fresh papers for 14 and 7 days before your exam." : days > 7 ? "Use the first official practice set this week." : "Use your last fresh set under time, then review missed items.")) : null
       )
     );
   }
@@ -5998,8 +6309,14 @@ window.A1_EXAM_SS = {
   // ---------- Prüfung ----------
   function renderGuide(main) {
     const s = getState();
-    const backupBox = h("textarea", { id: "backup-text", spellcheck: "false", placeholder: "Paste a backup here to restore it", style: { minHeight: "120px", fontFamily: "var(--font-mono)", fontSize: "13px" } });
-    const backupMsg = h("span", { class: "muted small" });
+    const backupBox = h("textarea", { id: "backup-text", "aria-label":"Progress backup", spellcheck: "false", placeholder: "Paste a backup here to restore it", style: { minHeight: "120px", fontFamily: "var(--font-mono)", fontSize: "13px" } });
+    const backupMsg = h("span", { class: "muted small",role:"status" });
+    function download() {
+      const file = new Blob([JSON.stringify(getState())],{type:"application/json"});
+      const url = URL.createObjectURL(file);
+      h("a",{href:url,download:"goethe-a1-"+new Date().toISOString().slice(0,10)+".json"}).click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
 
     const dateInput = h("input", {
       id: "exam-date",
@@ -6087,8 +6404,9 @@ window.A1_EXAM_SS = {
       try {
         const parsed = JSON.parse(backupBox.value);
 
-        if (!parsed || typeof parsed !== "object" || !parsed.settings) throw new Error("Not a backup");
+        if (!parsed || typeof parsed !== "object" || !parsed.settings || !Array.isArray(parsed.mocks) || !parsed.mocks.every(m=>m && Number.isFinite(m.total) && Number.isFinite(m.at)) || !parsed.cards || !parsed.days) throw new Error("Not a backup");
 
+        if (getState().mocks.length && localStorage.getItem("goethe-a1-v1") && !confirm("Replace saved progress with this backup? Download your current backup first.")) return;
         replaceState(parsed);
         backupMsg.textContent = "Progress restored.";
         renderMeta();
@@ -6101,7 +6419,7 @@ window.A1_EXAM_SS = {
       h(
         "div",
         { class: "stack-lg" },
-        h("div", { class: "section-head" }, h("span", { class: "label" }, "Goethe-Zertifikat A1: Start Deutsch 1"), h("h1", null, "How the exam works"), h("p", { class: "muted" }, "Four parts, about 80 minutes for the written exam plus a short group speaking exam. You need 60 of 100 points overall. There is no minimum per part, but you must take all four, and if you fail you retake everything.")),
+        h("div", { class: "section-head" }, h("span", { class: "label" }, "Goethe-Zertifikat A1: Start Deutsch 1"), h("h1", null, "How the exam works"), h("p", { class: "muted" }, "Four parts, 65 minutes without breaks for the written exam plus about 15 minutes for group speaking. After listening, use 45 minutes for reading and writing in either order. On paper reserve about five minutes within listening and five within the remaining time to transfer answers. You need 60 of 100 points overall. There is no minimum per part, but you must take all four, and if you fail you retake everything.")),
         h(
           "div",
           { class: "scroll-x" },
@@ -6139,11 +6457,11 @@ window.A1_EXAM_SS = {
           "div",
           { class: "panel stack-sm" },
           h("span", { class: "label" }, "Official practice material from Goethe-Institut"),
-          h("p", null, "Do the official Modellsatz once this app's mock scores are above 60. The audio and examiners sound a bit different from a computer voice, so it is the best final check."),
+          h("p", null, "Take the official Modellsatz now. Save the two practice sets for timed checks. Aim for 75 twice as a personal buffer. The audio and examiners sound a bit different from a computer voice, so it is the best final check."),
           h(
             "ul",
             { style: { margin: 0, paddingLeft: "20px" } },
-            h("li", null, h("a", { href: "https://www.goethe.de/ins/be/de/spr/prf/gzsd1/ueb.html", target: "_blank", rel: "noopener" }, "Übungsmaterialien (Modellsatz, 2 Übungssätze, audio, speaking video)")),
+            h("li", null, h("a", { href: "https://www.goethe.de/ins/de/de/prf/gzsd1/ueb.html", target: "_blank", rel: "noopener" }, "Übungsmaterialien (Modellsatz, 2 Übungssätze, audio, speaking video)")),
             h("li", null, h("a", { href: "https://bfu.goethe.de/a1_sd1/", target: "_blank", rel: "noopener" }, "Interactive online Modellsatz")),
             h("li", null, h("a", { href: "https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/sd_1_modellsatz.pdf", target: "_blank", rel: "noopener" }, "Modellsatz PDF with answer key and scoring")),
             h("li", null, h("a", { href: "https://www.goethe.de/pro/relaunch/prf/de/Pruefungsziele_Testbeschreibung_A1_SD1.pdf", target: "_blank", rel: "noopener" }, "Prüfungsziele und Testbeschreibung (the official word list and topics)"))
@@ -6161,15 +6479,24 @@ window.A1_EXAM_SS = {
           "div",
           { class: "panel stack" },
           h("div", { class: "panel-head" }, h("h3", null, "Backup"), h("span", { class: "label" }, "progress lives in this browser")),
-          h("p", { class: "small muted" }, "Progress is saved on this device only. Copy a backup now and then, and paste it here on another device or browser to continue there."),
+          h("p", { class: "small muted" }, "Progress is saved for this browser and site only. Backups include your profile, scores and saved written responses. Copy a backup now and then, and paste it here on another device or browser to continue there."),
           h("div", { class: "row" }, h("button", { onclick: copy }, "Copy backup"), h("button", { class: "ghost", onclick: restore }, "Restore from text below")),
+          h("button",{onclick:download},"Download backup"),
+          h("label",{class:"field"},"Load backup into text box",h("input",{type:"file",accept:".json",onchange:async e=>{
+            const file=e.target.files[0];
+            if (file) backupBox.value=await file.text();
+          }})),
           backupMsg,
-          backupBox
+          backupBox,
+          Object.entries(s.flags||{}).map(([id,rows])=>h("div", {class:"panel"},
+            h("b",null,"Flagged form "+id),rows.map(line=>h("p",null,line)),
+            h("button",{onclick:e=>{delete s.flags[id];save();e.currentTarget.parentElement.remove();}},"Dismiss")))
         )
       )
     );
   }
 
+  window.A1.skillOfTheDay = skillOfTheDay;
   route("heute", renderToday);
   route("pruefung", renderGuide);
 })();

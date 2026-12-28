@@ -10,9 +10,9 @@
   ];
 
   // Today's skill: the weakest measured skill, else rotate by day.
-  function skillOfTheDay() {
+  function skillOfTheDay(day = dayNumber()) {
     const measured = SKILLS.map((s) => ({ s, acc: skillAccuracy(s.key) })).filter((x) => x.acc !== null);
-    const rotation = SKILLS[dayNumber() % SKILLS.length];
+    const rotation = SKILLS[Math.floor(day / 2) % SKILLS.length];
 
     if (measured.length < SKILLS.length) {
       const untried = SKILLS.find((s) => skillAccuracy(s.key) === null && s.key === rotation.key);
@@ -22,7 +22,7 @@
 
     measured.sort((a, b) => a.acc - b.acc);
 
-    return dayNumber() % 2 === 0 ? measured[0].s : rotation;
+    return day % 2 === 0 ? measured[0].s : rotation;
   }
 
   function estimate() {
@@ -30,10 +30,9 @@
     const parts = SKILLS.map((s) => {
       const acc = skillAccuracy(s.key);
 
-      return { ...s, acc, points: mock ? window.A1.mock.scaled(mock[s.key]) : acc === null ? null : Math.round(acc * 25) };
+      return { ...s, acc, points: mock ? window.A1.mock.scaled(mock[s.key]) : null };
     });
-    const known = parts.filter((p) => p.points !== null);
-    const total = known.length === SKILLS.length ? known.reduce((sum, p) => sum + p.points, 0) : null;
+    const total = mock?.total ?? null;
 
     return { parts, total, fromMock: Boolean(mock) };
   }
@@ -53,7 +52,8 @@
     const t = today();
     const v = window.A1.vocab.summary();
     const g = window.A1.grammar.summary();
-    const skill = skillOfTheDay();
+    const skill = SKILLS.find(x=>x.key===t.focus) || skillOfTheDay();
+    t.focus=skill.key;
     const est = estimate();
     const days = daysUntil(s.settings.examDate);
     const mock = window.A1.mock.lastMock();
@@ -76,13 +76,13 @@
     const readiness = h(
       "div",
       { class: "panel stack" },
-      h("div", { class: "panel-head" }, h("h3", null, "Exam readiness"), h("span", { class: "label" }, est.fromMock ? "from last mock" : "estimate from practice")),
+      h("div", { class: "panel-head" }, h("h3", null, "Exam readiness"), h("span", { class: "label" }, est.fromMock ? (mock.mode || "Legacy")+" · self-rated" : "practice only")),
       h(
         "div",
         { class: "stack-sm" },
         h("div", { class: "readout" }, score === null ? "--" : String(score), h("small", null, " / 100 · pass at 60")),
         h("div", { class: "meter signal" }, h("i", { style: { width: `${score || 0}%` } }), h("span", { class: "mark", style: { left: "60%" } })),
-        score === null ? h("p", { class: "small muted" }, "Practice each of the four parts once (or take a mock exam) to see an estimate.") : null
+        score === null ? h("p", { class: "small muted" }, "Complete a mock for a score estimate. Drills are tracked separately.") : null
       ),
       h(
         "div",
@@ -92,7 +92,7 @@
             "div",
             { style: { border: "none", padding: "8px 0" } },
             h("div", { class: "label" }, p.name),
-            h("div", { class: "mono", style: { fontSize: "20px", fontWeight: 600 } }, p.points === null ? "--" : `${p.points}/25`),
+            h("div", { class: "mono", style: { fontSize: "20px", fontWeight: 600 } }, p.points === null ? "—" : `≈${p.points}/25`),
             h("div", { class: "meter" }, h("i", { style: { width: `${((p.points || 0) / 25) * 100}%` } }))
           )
         )
@@ -123,7 +123,17 @@
         ),
         facts,
         plan,
-        readiness
+        readiness,
+        h("details", {class:"panel"}, h("summary", null, "Practice by task · separate from mocks"),
+          SKILLS.map(({key,name}) => h("p", null, name + " · " + (s.skills[key]?.total || 0) + " responses")),
+          ["Timed","Guided","Practice"].map(mode=>{
+            const scores=Object.values(s.firstScores||{}).filter(x=>x.mode===mode);
+            if (!scores.length) return null;
+            return h("p",null,mode+" · first attempts on written tasks · "+scores.reduce((a,x)=>a+x.points,0)+"/"+scores.reduce((a,x)=>a+x.max,0)+" raw points");
+          }),
+          Object.entries(s.practice || {}).map(([title, r]) => h("p", null, title + " · " + r.points + "/" + r.max + " points in " + r.attempts + " attempts"))),
+        days !== null && days >= 0 ? h("p",{class:"panel"}, v.fresh + " new cards left · " + (s.settings.newPerDay ? "about " + Math.ceil(v.fresh / s.settings.newPerDay) + " study days at your current pace. " : "new cards paused. ") +
+          (days > 14 ? "Take the official baseline now. Save the two fresh papers for 14 and 7 days before your exam." : days > 7 ? "Use the first official practice set this week." : "Use your last fresh set under time, then review missed items.")) : null
       )
     );
   }
@@ -135,8 +145,14 @@
   // ---------- Prüfung ----------
   function renderGuide(main) {
     const s = getState();
-    const backupBox = h("textarea", { id: "backup-text", spellcheck: "false", placeholder: "Paste a backup here to restore it", style: { minHeight: "120px", fontFamily: "var(--font-mono)", fontSize: "13px" } });
-    const backupMsg = h("span", { class: "muted small" });
+    const backupBox = h("textarea", { id: "backup-text", "aria-label":"Progress backup", spellcheck: "false", placeholder: "Paste a backup here to restore it", style: { minHeight: "120px", fontFamily: "var(--font-mono)", fontSize: "13px" } });
+    const backupMsg = h("span", { class: "muted small",role:"status" });
+    function download() {
+      const file = new Blob([JSON.stringify(getState())],{type:"application/json"});
+      const url = URL.createObjectURL(file);
+      h("a",{href:url,download:"goethe-a1-"+new Date().toISOString().slice(0,10)+".json"}).click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
 
     const dateInput = h("input", {
       id: "exam-date",
@@ -224,8 +240,9 @@
       try {
         const parsed = JSON.parse(backupBox.value);
 
-        if (!parsed || typeof parsed !== "object" || !parsed.settings) throw new Error("Not a backup");
+        if (!parsed || typeof parsed !== "object" || !parsed.settings || !Array.isArray(parsed.mocks) || !parsed.mocks.every(m=>m && Number.isFinite(m.total) && Number.isFinite(m.at)) || !parsed.cards || !parsed.days) throw new Error("Not a backup");
 
+        if (getState().mocks.length && localStorage.getItem("goethe-a1-v1") && !confirm("Replace saved progress with this backup? Download your current backup first.")) return;
         replaceState(parsed);
         backupMsg.textContent = "Progress restored.";
         renderMeta();
@@ -238,7 +255,7 @@
       h(
         "div",
         { class: "stack-lg" },
-        h("div", { class: "section-head" }, h("span", { class: "label" }, "Goethe-Zertifikat A1: Start Deutsch 1"), h("h1", null, "How the exam works"), h("p", { class: "muted" }, "Four parts, about 80 minutes for the written exam plus a short group speaking exam. You need 60 of 100 points overall. There is no minimum per part, but you must take all four, and if you fail you retake everything.")),
+        h("div", { class: "section-head" }, h("span", { class: "label" }, "Goethe-Zertifikat A1: Start Deutsch 1"), h("h1", null, "How the exam works"), h("p", { class: "muted" }, "Four parts, 65 minutes without breaks for the written exam plus about 15 minutes for group speaking. After listening, use 45 minutes for reading and writing in either order. On paper reserve about five minutes within listening and five within the remaining time to transfer answers. You need 60 of 100 points overall. There is no minimum per part, but you must take all four, and if you fail you retake everything.")),
         h(
           "div",
           { class: "scroll-x" },
@@ -276,11 +293,11 @@
           "div",
           { class: "panel stack-sm" },
           h("span", { class: "label" }, "Official practice material from Goethe-Institut"),
-          h("p", null, "Do the official Modellsatz once this app's mock scores are above 60. The audio and examiners sound a bit different from a computer voice, so it is the best final check."),
+          h("p", null, "Take the official Modellsatz now. Save the two practice sets for timed checks. Aim for 75 twice as a personal buffer. The audio and examiners sound a bit different from a computer voice, so it is the best final check."),
           h(
             "ul",
             { style: { margin: 0, paddingLeft: "20px" } },
-            h("li", null, h("a", { href: "https://www.goethe.de/ins/be/de/spr/prf/gzsd1/ueb.html", target: "_blank", rel: "noopener" }, "Übungsmaterialien (Modellsatz, 2 Übungssätze, audio, speaking video)")),
+            h("li", null, h("a", { href: "https://www.goethe.de/ins/de/de/prf/gzsd1/ueb.html", target: "_blank", rel: "noopener" }, "Übungsmaterialien (Modellsatz, 2 Übungssätze, audio, speaking video)")),
             h("li", null, h("a", { href: "https://bfu.goethe.de/a1_sd1/", target: "_blank", rel: "noopener" }, "Interactive online Modellsatz")),
             h("li", null, h("a", { href: "https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/sd_1_modellsatz.pdf", target: "_blank", rel: "noopener" }, "Modellsatz PDF with answer key and scoring")),
             h("li", null, h("a", { href: "https://www.goethe.de/pro/relaunch/prf/de/Pruefungsziele_Testbeschreibung_A1_SD1.pdf", target: "_blank", rel: "noopener" }, "Prüfungsziele und Testbeschreibung (the official word list and topics)"))
@@ -298,15 +315,24 @@
           "div",
           { class: "panel stack" },
           h("div", { class: "panel-head" }, h("h3", null, "Backup"), h("span", { class: "label" }, "progress lives in this browser")),
-          h("p", { class: "small muted" }, "Progress is saved on this device only. Copy a backup now and then, and paste it here on another device or browser to continue there."),
+          h("p", { class: "small muted" }, "Progress is saved for this browser and site only. Backups include your profile, scores and saved written responses. Copy a backup now and then, and paste it here on another device or browser to continue there."),
           h("div", { class: "row" }, h("button", { onclick: copy }, "Copy backup"), h("button", { class: "ghost", onclick: restore }, "Restore from text below")),
+          h("button",{onclick:download},"Download backup"),
+          h("label",{class:"field"},"Load backup into text box",h("input",{type:"file",accept:".json",onchange:async e=>{
+            const file=e.target.files[0];
+            if (file) backupBox.value=await file.text();
+          }})),
           backupMsg,
-          backupBox
+          backupBox,
+          Object.entries(s.flags||{}).map(([id,rows])=>h("div", {class:"panel"},
+            h("b",null,"Flagged form "+id),rows.map(line=>h("p",null,line)),
+            h("button",{onclick:e=>{delete s.flags[id];save();e.currentTarget.parentElement.remove();}},"Dismiss")))
         )
       )
     );
   }
 
+  window.A1.skillOfTheDay = skillOfTheDay;
   route("heute", renderToday);
   route("pruefung", renderGuide);
 })();

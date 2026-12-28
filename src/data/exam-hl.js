@@ -49,7 +49,7 @@ window.A1_EXAM_HL = {
         { s: "m", text: "Auch im Winter?" },
         { s: "f", text: "Ja, auch im Winter." }
       ],
-      options: ["Mit der U-Bahn.", "Mit dem Bus.", "Mit dem Fahrrad."],
+      options: ["🚇 Mit der U-Bahn.", "🚌 Mit dem Bus.", "🚲 Mit dem Fahrrad."],
       answer: 2,
       en: "Man: Do you take the subway to work? Woman: I used to, yes. And sometimes the bus. But now I always ride my bike. It's faster. Man: Even in winter? Woman: Yes, even in winter."
     },
@@ -88,7 +88,7 @@ window.A1_EXAM_HL = {
         { s: "f", text: "Nein, Tomaten haben wir noch. Und Kartoffeln habe ich gestern gekauft. Ich brauche nur ein Kilo Äpfel." },
         { s: "m", text: "Okay, dann bis später." }
       ],
-      options: ["Äpfel.", "Tomaten.", "Kartoffeln."],
+      options: ["🍎 Äpfel.", "🍅 Tomaten.", "🥔 Kartoffeln."],
       answer: 0,
       en: "Man: What else do you need from the market? Tomatoes? Woman: No, we still have tomatoes. And I bought potatoes yesterday. I only need a kilo of apples. Man: Okay, see you later then."
     },
@@ -183,15 +183,15 @@ window.A1_EXAM_HL = {
     },
     {
       id: "h1-15",
-      intro: "Wie alt ist die Tochter von der Frau?",
+      intro: "Wie alt ist Annas Tochter?",
       script: [
-        { s: "m", text: "Wie alt sind deine Kinder?" },
+        { s: "m", text: "Anna, wie alt sind deine Kinder?" },
         { s: "f", text: "Mein Sohn ist schon zwölf, und meine Tochter ist acht." },
         { s: "m", text: "Acht? Mein Sohn ist auch acht. Und meine Tochter ist sechs." }
       ],
       options: ["Zwölf Jahre.", "Acht Jahre.", "Sechs Jahre."],
       answer: 1,
-      en: "Man: How old are your children? Woman: My son is already twelve, and my daughter is eight. Man: Eight? My son is eight too. And my daughter is six."
+      en: "Man: Anna, how old are your children? Woman: My son is already twelve, and my daughter is eight. Man: Eight? My son is eight too. And my daughter is six."
     },
     {
       id: "h1-16",
@@ -530,8 +530,8 @@ window.A1_EXAM_HL = {
       kind: "Brief",
       text: "Liebe Mieterinnen und Mieter,\nam Dienstag, den 8. Oktober, kommt ein Techniker und prüft die Heizungen. Er kommt zwischen 9 und 13 Uhr in alle Wohnungen. Sind Sie nicht zu Hause? Dann geben Sie bitte Ihren Schlüssel bei Herrn Kraus im Erdgeschoss ab.\nVielen Dank\nIhre Hausverwaltung",
       statements: [
-        { s: "Der Techniker kommt am Nachmittag.", answer: false },
-        { s: "Herr Kraus wohnt im Erdgeschoss.", answer: true }
+        { s: "Der Techniker kommt erst um 15 Uhr.", answer: false },
+        { s: "Man kann den Schlüssel bei Herrn Kraus abgeben.", answer: true }
       ],
       en: "Dear tenants, on Tuesday, October 8, a technician is coming to check the heaters. He will come to all apartments between 9 a.m. and 1 p.m. Won't you be home? Then please leave your key with Mr. Kraus on the ground floor. Thank you, your property management"
     }
@@ -620,7 +620,7 @@ window.A1_EXAM_HL = {
     },
     {
       id: "l2-11",
-      situation: "Sie haben starke Zahnschmerzen und brauchen heute einen Zahnarzt. Wohin gehen Sie?",
+      situation: "Es ist Dienstag, 8 Uhr. Sie haben starke Zahnschmerzen und brauchen heute einen Zahnarzt. Wohin gehen Sie?",
       a: { title: "Zahnarzt Dr. Peters", text: "Termine nur nach Vereinbarung. Neue Patienten warten circa vier Wochen auf einen Termin." },
       b: { title: "Zahnarztpraxis am Kurfürstendamm", text: "Sie haben Schmerzen? Kommen Sie ohne Termin! Jeden Tag von Montag bis Freitag, 8 bis 10 Uhr." },
       answer: "b",
@@ -735,9 +735,9 @@ window.A1_EXAM_HL = {
     },
     {
       id: "l3-10",
-      where: "An der Tür einer Apotheke",
+      where: "An der Tür der Rosen-Apotheke",
       sign: "Notdienst heute Nacht:\nLinden-Apotheke, Karl-Marx-Straße 40\nWir sind morgen ab 8 Uhr wieder für Sie da.",
-      statement: "Diese Apotheke ist heute Nacht geöffnet.",
+      statement: "Die Rosen-Apotheke ist heute Nacht geöffnet.",
       answer: false,
       en: "Emergency service tonight: Linden pharmacy, Karl-Marx-Straße 40. We'll be back for you tomorrow from 8 a.m. Statement: This pharmacy is open tonight."
     },

@@ -40,7 +40,7 @@
   }
 
   function inFilter(word) {
-    return topicFilter === "alle" || word.t === topicFilter;
+    return topicFilter === "official" ? Boolean(word.page) : topicFilter === "alle" || word.t === topicFilter;
   }
 
   function cardState(id) {
@@ -136,7 +136,7 @@
   function pluralLine(word) {
     if (!word.g || word.g === "pl") return word.g === "pl" ? h("div", { class: "muted mono" }, "nur Plural") : null;
 
-    if (!word.pl) return h("div", { class: "muted mono" }, "kein Plural");
+    if (!word.pl) return h("div", { class: "muted mono" }, word.pluralUse || "Plural not listed");
 
     return h("div", { class: "mono" }, h("span", { class: "g-pl" }, "die "), word.pl, h("span", { class: "muted" }, "  (Plural)"));
   }
@@ -598,8 +598,7 @@
     const renderList = () => {
       const q = search.value.trim().toLowerCase();
       const rows = ordered(list)
-        .filter((w) => !q || w.de.toLowerCase().includes(q) || w.en.toLowerCase().includes(q))
-        .slice(0, 400);
+        .filter((w) => !q || w.de.toLowerCase().includes(q) || w.en.toLowerCase().includes(q));
 
       add(clear(listWrap), 
         h(
@@ -612,7 +611,7 @@
             return h(
               "div",
               { class: "list-row" },
-              h("div", null, h("div", null, articleSpan(w), h("b", null, w.de), w.pl ? h("span", { class: "muted mono small" }, `  · ${w.pl}`) : null), h("div", { class: "muted small" }, w.en, w.note ? ` · ${w.note}` : "")),
+              h("div", null, h("div", null, articleSpan(w), h("b", null, w.de), w.pl ? h("span", { class: "muted mono small" }, `  · ${w.pl}`) : null), h("div", { class: "muted small" }, w.en, w.page ? " · Goethe p. "+w.page : "", w.note ? ` · ${w.note}` : "")),
               h("div", { class: "row" }, chip, speakButton(germanFull(w)))
             );
           })
@@ -634,6 +633,7 @@
         },
       },
       h("option", { value: "alle" }, `Alle Themen (${all.length})`),
+      h("option",{value:"official",selected:topicFilter==="official"},"Goethe list matches ("+all.filter(w=>w.page).length+")"),
       TOPICS.map(([id, name]) => h("option", { value: id, selected: topicFilter === id }, `${name} (${all.filter((w) => w.t === id).length})`))
     );
 
@@ -668,7 +668,10 @@
       h(
         "div",
         { class: "stack-lg" },
-        h("div", { class: "section-head" }, h("span", { class: "label" }, "Wortschatz · Goethe A1 word list"), h("h1", null, "Learn the words the exam uses"), h("p", { class: "muted" }, "Spaced repetition: each word comes back just before you would forget it. Nouns start with an article check, because der, die, das and the plural are part of knowing the word."), colorKey(), rulesPanel()),
+        h("div", { class: "section-head" }, h("span", { class: "label" }, "Wortschatz · A1 study deck"), h("h1", null, "Learn the words the exam uses"), h("p", { class: "muted" }, "Spaced repetition: each word comes back just before you would forget it. Nouns start with an article check, because der, die, das and the plural are part of knowing the word."), colorKey(), rulesPanel()),
+        h("p",{class:"small muted"}, all.filter(w=>w.page).length+" cards matched to the ",
+          h("a",{href:"https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf",target:"_blank",rel:"noopener"},"Goethe word list"),
+          ". Use the topic filter to study them. Page references cover matched entries only."),
         h(
           "div",
           { class: "grid-4" },

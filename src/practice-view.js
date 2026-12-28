@@ -57,12 +57,21 @@
       }
 
       const item = queue[i];
+      (getState().exposed ??= {})[item.id] = true;
+      save();
       const nextBtn = h("button", { class: "primary", hidden: true, onclick: () => { i += 1; show(); } }, "Next task →");
-      let answeredParts = 0;
+      let answeredParts = 0, earned = 0, possible = 0;
 
       const r = render(item, {
         exam: false,
-        onAnswer: (ok) => {
+        onAnswer: (ok, points = Number(ok), max = 1) => {
+          const stats = getState().practice ??= {};
+          const row = stats[title] ??= {points:0, max:0, attempts:0};
+          earned += points;
+          possible += max;
+          row.points += points;
+          row.max += max;
+          row.attempts++;
           answeredParts += 1;
           total += 1;
 
@@ -71,6 +80,8 @@
           recordSkill(skill, ok, r && r.max === answeredParts ? item.id : null);
 
           if (!r || answeredParts >= r.max) {
+            const first = getState().firstScores ??= {};
+            first[item.id] ??= {points:earned, max:possible, mode:"Practice", at:Date.now()};
             markTask(skill);
             getState().seen[item.id] = r.score() === r.max ? 1 : 0;
             save();
@@ -94,6 +105,26 @@
   }
 
   // ---------- Hören ----------
+  function officialListening() {
+    const base="https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/";
+    const link=(href,label)=>h("a",{href,target:"_blank",rel:"noopener"},label);
+    const recordings=["modellsatz","uebungssatz01","uebungssatz02"].map((file,i)=>{
+      const title=["Modellsatz","Übungssatz 01","Übungssatz 02"][i];
+      const audio=h("audio",{controls:true,preload:"none","aria-label":title,
+        src:"https://goethemp4s.akamaized.net/resources/files/mp430/pruefungstraining_"+(i+1)+"_hoeren_a1_erwachsene.mp4"});
+      const status=h("span",{role:"status",class:"small muted"});
+      audio.onplay=()=>{
+        tts.stop();
+        for (const other of document.querySelectorAll("audio")) if(other!==audio) other.pause();
+      };
+      audio.onerror=()=>{ status.textContent="Recording unavailable here. Use the Goethe link below."; };
+      return h("div",{class:"stack-sm"},link(base+"sd_1_"+file+".pdf",title+" · question paper ↗"),audio,status);
+    });
+    return h("details",{class:"panel stack"},h("summary",null,"Official listening · three Goethe papers"),
+      h("p",null,"Open the matching paper first. Play the recording straight through, including the pauses. Save sets 01 and 02 for fresh timed checks. Streaming connects to Goethe’s media host."),
+      recordings,link("https://www.goethe.de/ins/de/de/prf/gzsd1/ueb.html","Goethe-Institut recordings and speaking video ↗"));
+  }
+
   function renderHoeren(main) {
     const d = HL();
     const back = () => renderHoeren(main);
@@ -110,6 +141,7 @@
         { class: "stack-lg" },
         header("Hören · 15 points · about 20 minutes", "Listening", "Read the question before you press play, so you know what to listen for. Wrong options are usually mentioned in the audio too: listen for the change (\"Nein, nicht um neun, um zehn\")."),
         tip,
+        officialListening(),
         partList(main, parts),
         h("div", { class: "panel stack-sm" }, h("span", { class: "label" }, "Warm-up"), h("p", null, "Times, prices and numbers decide most answers. A round of the numbers drill before listening practice helps."), h("div", { class: "row" }, h("a", { class: "btn", href: "#zahlen" }, "Open Zahlen drill")))
       )
@@ -230,7 +262,8 @@
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        header("Sprechen Teil 1 · 3 points", "Introduce yourself", "You get cards with seven keywords. Say one sentence for each. Then the examiner asks you to spell something and say a number. This part is 100% predictable: memorize it."),
+        window.A1.recorder(),
+        header("Sprechen Teil 1 · 3 points", "Introduce yourself", "You get cards with seven keywords. Say one sentence for each. Then the examiner asks you to spell something and say a number. Be ready for a different spelling or number prompt."),
         h("div", { class: "grid-2" }, fields),
         h("div", { class: "panel stack-sm" }, h("div", { class: "row-between" }, h("span", { class: "label" }, "Your introduction"), speakButton(() => introText(profile) || d.sample)), out),
         h(
@@ -273,7 +306,7 @@
           "div",
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 2 · Your partner asks you"),
-          h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.q, { voice: "m" }) }, "▶ Hear the question"), h("span", { class: "muted small" }, `Card: ${partner.word}`)),
+          h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.q, { voice: "m" }) }, "▶ Hear the question"), null),
           h("p", { class: "small muted" }, "Answer out loud in a full sentence, then compare."),
           h("div", { class: "row" }, h("button", { onclick: (e) => { e.currentTarget.disabled = true; add(reveal, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Q: "), partner.q), h("div", null, h("b", null, "A: "), partner.a, " ", speakButton(partner.a)), h("div", { class: "small muted" }, partner.en)), rate()); } }, "Show sample answer")),
           reveal
@@ -297,6 +330,7 @@
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
+        window.A1.recorder(),
         header("Sprechen Teil 2 · 6 points", "Ask and answer", "You draw a card with a topic and a word. Ask your partner a question that uses the word. Then answer your partner's question. Short is fine; a correct question is what scores."),
         theme.note ? h("p", { class: "small muted" }, theme.note) : null,
         h("div", { class: "row" }, h("div", { class: "topic-card" }, h("span", { class: "label" }, `Thema: ${theme.thema}`), h("div", { class: "w" }, mine.word))),
@@ -335,6 +369,7 @@
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
+        window.A1.recorder(),
         header("Sprechen Teil 3 · 6 points", "Make a request", "You get a picture card. Ask your partner for something, or to do something, politely. Then react to your partner's request. \"Können Sie bitte ...?\" or \"Ich hätte gern ...\" works for almost every card."),
         h(
           "div",
@@ -348,8 +383,8 @@
           "div",
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 2 · Your partner asks you"),
-          h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.request, { voice: "m" }) }, "▶ Hear the request"), h("div", { class: "emoji-card", style: { width: "72px", height: "72px", fontSize: "36px" } }, partner.icon)),
-          h("p", { class: "small muted" }, "React out loud: agree, or politely say no with a reason."),
+          h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.request, { voice: "m" }) }, "▶ Hear the request"), null),
+          h("p", { class: "small muted" }, pick(["Agree and ask a follow-up question.", "Politely refuse and explain why.", "Ask for clarification, then answer."])),
           h("div", { class: "row" }, h("button", { onclick: (e) => { e.currentTarget.disabled = true; add(reveal2, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Request: "), partner.request), h("div", null, h("b", null, "Reaction: "), partner.response), h("div", { class: "small muted" }, "Saying no is fine too: Nein, tut mir leid, ich habe leider keinen ...")), rate()); } }, "Show sample reaction")),
           reveal2
         ),

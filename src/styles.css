@@ -6,7 +6,7 @@
   --ink-2: #4a535c;
   --rule: #d5dad8;
   --rule-strong: #9aa3a8;
-  --signal: #e0561b;
+  --signal: #bd410c;
   --signal-soft: #fbe6dc;
   --ok: #1d7a46;
   --ok-soft: #e1f2e8;
@@ -525,3 +525,20 @@ details summary { cursor: pointer; font-family: var(--font-mono); font-size: 14p
   background: var(--paper);
   font-size: 16px;
 }
+
+#section-picker { display:none; }
+@media(max-width:700px) {
+  #section-picker { display:block; width:100%; margin-bottom:8px; }
+  .tabs { display:none; }
+}
+.in-exam .top { position:static; }
+.exam-clock, .audio-progress:not(:empty) { position:sticky; top:0; z-index:4; background:var(--panel); padding:12px; }
+.audio-progress:not(:empty) { top:58px; z-index:3; border-bottom:1px solid var(--rule); }
+.in-exam section, .in-exam .panel { scroll-margin-top:155px; }
+.listening { outline:2px solid var(--signal); }
+audio { max-width:100%; }
+.exam-jump { position:sticky; top:58px; background:var(--panel); z-index:3; padding-block:6px; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline:3px solid var(--der); outline-offset:3px; }
+button[aria-pressed=true] { box-shadow:inset 4px 0 var(--ink); border-color:var(--ink); }
+summary { cursor:pointer; }
+.doc, .feedback { overflow-wrap:anywhere; }

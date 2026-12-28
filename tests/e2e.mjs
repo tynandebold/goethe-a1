@@ -315,6 +315,7 @@ await test("grammar all lessons", async () => {
       const prompt = isFill ? await page.locator(".panel div[style*='line-height: 2']").innerText() : await page.locator(".panel div[style*='font-size: 22px']").first().innerText();
       const answer = await page.evaluate(
         ({ li, prompt, isFill }) => {
+          const shownOptions = [...document.querySelectorAll(".choice")].map(b=>b.innerText.slice(1).trim());
           const ex = window.A1_GRAMMAR[li].exercises.find((e) => {
             if (isFill) {
               const [a, b] = e.q.split("___");
@@ -324,10 +325,10 @@ await test("grammar all lessons", async () => {
 
             const shown = [...document.querySelectorAll(".choice")].map((b) => b.innerText.slice(1).trim());
 
-            return e.type === "mc" && e.q === prompt && e.options.every((o, k) => shown[k] === o);
+            return e.type === "mc" && e.q === prompt && e.options.every((o, k) => shown.includes(o));
           });
 
-          return ex ? (isFill ? ex.answer[0] : ex.answer) : null;
+          return ex ? (isFill ? ex.answer[0] : shownOptions.indexOf(ex.options[ex.answer])) : null;
         },
         { li, prompt, isFill }
       );
@@ -656,7 +657,7 @@ await test("sprechen", async () => {
 
   await nav("sprechen");
   await page.locator("a.list-row").nth(2).click();
-  check("Teil 3 shows picture card", (await page.locator(".emoji-card").count()) === 2);
+  check("Teil 3 shows picture card", (await page.locator(".emoji-card").count()) === 1);
   await page.click("text=Show the word");
   await page.click("text=Show sample request");
   await page.click("text=Show sample reaction");
@@ -711,7 +712,7 @@ await test("mock exam perfect run", async () => {
       const txt = el.innerText;
       const t1 = d.lesen1.find((x) => txt.includes(x.statements[0].s));
 
-      if (t1) return t1.statements.map((s) => (s.answer ? 0 : 1));
+      if (t1) return t1.statements.slice().sort((a,b)=>txt.indexOf(a.s)-txt.indexOf(b.s)).map((s) => (s.answer ? 0 : 1));
 
       const t2 = d.lesen2.find((x) => txt.includes(x.situation));
 
@@ -750,15 +751,15 @@ await test("mock exam perfect run", async () => {
   await page.click("text=Save score & continue to Sprechen");
 
   // Sprechen
-  check("Sprechen has 9 rated tasks", (await page.locator("button", { hasText: "Fluent and clear" }).count()) === 9);
+  check("Sprechen has 11 rated tasks", (await page.locator("button", { hasText: "Complete and clear" }).count()) === 11);
   await page.click("text=Finish Sprechen");
-  check("Sprechen blocks until all rated", (await page.locator("text=/Rate all 9 tasks/").count()) === 1);
+  check("Sprechen blocks until all rated", (await page.locator("text=/Rate all 11 tasks/").count()) === 1);
 
-  const fluent = await page.locator("button", { hasText: "Fluent and clear" }).all();
+  const fluent = await page.locator("button", { hasText: "Complete and clear" }).all();
 
   for (const b of fluent) await b.click();
 
-  await page.locator("button", { hasText: "Show sample" }).first().click();
+  await page.locator("summary", { hasText: "Show sample" }).first().click();
   await page.click("text=Finish Sprechen");
   check("perfect mock scores 100", (await text(".readout")).startsWith("100"), await text(".readout"));
   check("mock shows bestanden · sehr gut", (await page.locator("text=bestanden · sehr gut").count()) === 1);

@@ -170,7 +170,7 @@ window.A1_GRAMMAR = [
       { type: "fill", q: "Das ist ___ Schwester.", answer: ["meine"], hint: "ich", explain: "die Schwester is feminine: meine." },
       { type: "fill", q: "Wie ist ___ Name?", answer: ["Ihr"], hint: "Sie (formal)", explain: "der Name, formal: Ihr Name." },
       { type: "mc", q: "Peter und ___ Frau wohnen in Köln.", options: ["seine", "ihre", "sein"], answer: 0, explain: "The owner is Peter (his), and Frau is feminine: seine." },
-      { type: "mc", q: "Anna sucht ___ Schlüssel.", options: ["ihren", "ihr", "seinen"], answer: 0, explain: "Owner Anna (her), der Schlüssel in the accusative: ihren." },
+      { type: "mc", q: "Anna sucht ___ Schlüssel. (her own key)", options: ["ihren", "ihr", "seinen"], answer: 0, explain: "Owner Anna (her), der Schlüssel in the accusative: ihren." },
       { type: "fill", q: "Ich besuche ___ Eltern.", answer: ["meine"], hint: "ich", explain: "Plural: meine." },
       { type: "mc", q: "Kinder, wo ist ___ Lehrerin?", options: ["eure", "euer", "eurer"], answer: 0, explain: "euer + -e drops an e: eure." },
       { type: "fill", q: "Hast du ___ Handy?", answer: ["dein"], hint: "du", explain: "das Handy is neuter: dein." },

@@ -1,0 +1,229 @@
+// Run against the built app in a disposable browser context. Never touch live progress.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+const file = new URL("../dist/index.html",import.meta.url).href;
+const browser=await chromium.launch({channel:"chrome"});
+const page=await browser.newPage({viewport:{width:375,height:800}});
+page.setDefaultTimeout(5000);
+const errors=[];
+page.on("pageerror",error=>errors.push(error.message));
+const button=name=>page.getByRole("button",{name,exact:true});
+const click=name=>button(name).click();
+const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("goethe-a1-v1")));
+try {
+  await page.route("https:**",route=>route.abort());
+  await page.clock.install();
+  await page.addInitScript(()=>{
+    window.spoken=[];
+    Object.defineProperty(window,"speechSynthesis",{value:{
+      speak(u){window.spoken.push(u.text); if(window.failAudio) u.onerror({error:"audio-busy"}); else u.onend();},
+      cancel(){},getVoices(){return [{lang:"de-DE",name:"Anna",localService:true}];},addEventListener(){}
+    }});
+    window.SpeechSynthesisUtterance=function(text){this.text=text;};
+    window.stops=0;
+    Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>({getTracks:()=>[{stop(){window.stops++;}}]})}});
+    window.MediaRecorder=class {
+      constructor(stream){this.stream=stream;}
+      start(){this.state="recording";}
+      stop(){this.state="inactive";this.ondataavailable({data:new Blob(["voice"])});this.onstop();}
+    };
+  });
+  await page.goto(file);
+  const old={at:new Date(2026,11,28,12).getTime(),hoeren:10,lesen:10,sprechen:12,schreiben:10,total:70,written:50};
+  await page.evaluate(m=>{
+    localStorage.setItem("goethe-a1-v1",JSON.stringify({v:1,mocks:[m],settings:{rate:0.75},cards:{name:{box:2,due:1}},profile:{name:"Test"}}));
+  },old);
+  await page.reload();
+  assert.match(await page.locator(".readout").first().innerText(),/^70/);
+  const probe=await page.evaluate(()=>{
+    const {mock,items,getState,skillOfTheDay}=A1;
+    for (const pool of [A1_EXAM_HL,A1_PAPER]) {
+      for (const skill of ["hoeren","lesen"]) for (const teil of [1,2,3]) {
+        for (const item of pool[skill+teil]) {
+          const r=items[skill](item,teil,{exam:true});
+          const keys=item.statements?.map(s=>s.answer) ?? [item.answer];
+          const groups=r.el.querySelectorAll(".rf,.choices");
+          if (keys.length!==groups.length) throw Error(item.id);
+          keys.forEach((value,i)=>{
+            const index=typeof value==="boolean" ? Number(!value) : typeof value==="number" ? value : Number(value==="b");
+            const buttons=groups[i].querySelectorAll("button");
+            buttons[(index+1)%buttons.length].click();
+            if(r.score()!==i) throw Error(item.id+" incorrect choice awarded");
+            buttons[index].click();
+          });
+          r.reveal();
+          if(r.score()!==r.max || r.el.querySelectorAll(".correct").length!==keys.length) throw Error(item.id);
+        }
+      }
+    }
+    const original=Math.random;
+    function generate(key,sequence) {
+      Math.random=()=>sequence.shift() ?? 0;
+      try { return A1.zahlen.MODES[key].gen(); } finally { Math.random=original; }
+    }
+    const train=generate("uhrzeit",[0.9,14/24,0.55]);
+    if(!train.answers.includes("14:30") || train.answers.includes("2:30")) throw Error("24-hour drill");
+    if(generate("uhrzeit",[0,0,0.99]).say!=="Es ist ein Uhr.") throw Error("ein Uhr");
+    if(!generate("datum",[0.9,0,0.999]).say.includes("einunddreißigsten")) throw Error("month end");
+    const scores=[[8,8,8,12],[7,8,8.5,12],[0,0,0,0],[15,15,15,15],[10,10,10,12]]
+      .map(([hoeren,lesen,schreiben,sprechen])=>mock.score({hoeren,lesen,schreiben,sprechen}));
+    const data=getState();
+    for(const key of ["hoeren","lesen","schreiben","sprechen"]) data.skills[key]={recent:[Number(key!=="lesen")],total:1,right:0};
+    const rotation=new Set(Array.from({length:8},(_,i)=>skillOfTheDay(i).key));
+    const patterns=new Set();
+    for(let i=0;i<100;i++){
+      const exam=mock.buildExam();
+      const pattern=exam.lesen.flatMap(x=>x.it.statements||[]).map(s=>Number(s.answer)).join("");
+      if(pattern.length!==5 || exam.hoeren.length!==15) throw Error("Wrong task count");
+      patterns.add(pattern);
+    }
+    const checks=[...A1_EXAM_SS.schreiben2,...A1_PAPER.schreiben2].filter(x=>items.autoChecks(x,x.sample).some(y=>!y.ok)).map(x=>x.id);
+    const date={label:"Datum",answer:["9.8."]};
+    const forms=[items.formMatches("9.08",date),items.formMatches("09.09",date),items.formMatches("1234",{label:"PLZ",answer:["01234"]})];
+    const formal=items.autoChecks({formal:true},"Hallo Lena, wann kommst du?");
+    const informal=items.autoChecks({formal:false},"Liebe Lena, kommen Sie mit?");
+    const ids=A1_VOCAB.map(w=>w.id);
+    const bank=Object.values(A1_EXAM_HL).flat();
+    const paper=Object.values(A1_PAPER).flat();
+    if (paper.some(x=>x.id && bank.some(y=>y.id===x.id))) throw Error("Reserved question leaked");
+    for (const x of [...bank,...paper]) {
+      if(x.options && !x.options[x.answer]) throw Error(x.id);
+      if(x.fields && x.fields.filter(f=>f.answer).length!==5) throw Error(x.id);
+    }
+    return {scores,rotation:rotation.size,patterns:patterns.size,checks,forms,register:[formal[0].ok,formal[3].ok,informal[3].ok],
+      unique:ids.length===new Set(ids).size,mapped:A1_VOCAB.filter(w=>w.page).length};
+  });
+  assert.deepEqual(probe.scores,[60,60,0,100,70]);
+  assert.equal(probe.rotation,4);
+  assert.ok(probe.patterns>5);
+  assert.deepEqual(probe.forms,[true,false,false]);
+  assert.deepEqual(probe.checks,[]);
+  assert.deepEqual(probe.register,[false,false,false]);
+  assert.ok(probe.unique && probe.mapped>500);
+  console.log("PASS legacy result, rotation, scoring, reading variation, form checks, writing models, deck and reserved IDs");
+  await page.evaluate(()=>{
+    const s=A1.getState();
+    s.mocks=[];
+    A1.render();
+  });
+  assert.match(await page.locator(".readout").first().innerText(),/^--/);
+  await page.reload();
+  await page.evaluate(()=>{
+    const ex=A1_GRAMMAR.flatMap(l=>l.exercises).find(x=>x.type==="mc" && x.answer===0 && x.options.length===3);
+    const original=Math.random;
+    const main=document.createElement("main");
+    try {
+      for (const [index,random] of [0.99,0.4,0].entries()) {
+        Math.random=()=>random;
+        A1.grammar.renderLesson(main,{title:"Test",html:"",exercises:[ex]});
+        main.querySelector("button.primary").click();
+        const choices=main.querySelectorAll(".choice");
+        if (!choices[index].textContent.endsWith(ex.options[ex.answer])) throw Error("Answer position "+index);
+        choices[index].click();
+        if (!choices[index].classList.contains("correct")) throw Error("Grading position "+index);
+      }
+    } finally { Math.random=original; }
+  });
+  await page.selectOption("#section-picker","hoeren");
+  await page.getByText("Official listening",{exact:false}).first().waitFor();
+  assert.equal(await page.locator("audio[preload=none]").count(),3);
+  assert.equal(await page.locator("a[href$='.pdf']").count(),3);
+  await page.selectOption("#section-picker","wortschatz");
+  await page.selectOption("#vocab-topic","official");
+  assert.equal(await page.locator(".list-row").count(),probe.mapped);
+  await page.selectOption("#section-picker","probe");
+  await page.getByText("70/100",{exact:true}).waitFor();
+  await page.evaluate(()=>window.failAudio=true);
+  await click("▶ Check both voices");
+  assert.ok(await button("Start timed exam").isDisabled());
+  await page.evaluate(()=>window.failAudio=false);
+  await click("▶ Check both voices");
+  await page.clock.runFor(1100);
+  await click("Start timed exam");
+  assert.equal(await button("▶ Play audio").count(),0);
+  await page.evaluate(()=>window.failAudio=true);
+  await page.clock.runFor(9500);
+  await page.evaluate(()=>window.failAudio=false);
+  await click("Retry audio");
+  await page.clock.runFor(18000);
+  assert.ok((await page.evaluate(()=>window.spoken.length))>6);
+  await page.clock.runFor(15*60*1000);
+  assert.match(await page.locator(".audio-progress").innerText(),/Audio complete/);
+  const plays = await page.evaluate(()=>{
+    const counts=pool=>pool.map(item=>{
+      const first=Array.isArray(item.script) ? item.script[0].text : item.script;
+      return spoken.filter(x=>x===first.split(/(?<=[.!?])\s+/)[0]).length;
+    });
+    return [counts(A1_PAPER.hoeren1),counts(A1_PAPER.hoeren2),counts(A1_PAPER.hoeren3)];
+  });
+  assert.equal(plays[0].filter(x=>x===3).length,1); // Failed first line plus successful retry
+  assert.equal(plays[0].filter(x=>x===2).length,5);
+  assert.deepEqual(plays[1],[1,1,1,1]);
+  assert.deepEqual(plays[2],[2,2,2,2,2]);
+  await page.clock.fastForward(5*60*1000);
+  await page.locator("#writing").waitFor();
+  assert.equal(await page.locator(".correct").count(),0);
+  assert.equal(await page.locator("textarea").getAttribute("placeholder"),"");
+  await page.fill("textarea","Meine Tasche ist grün.");
+  await page.locator(".rf button").first().click();
+  await page.locator(".rf button").nth(1).click();
+  assert.ok(await page.locator(".rf button").nth(1).evaluate(b=>b.classList.contains("selected")));
+  await page.clock.fastForward(45*60*1000);
+  await button("Next prompt").waitFor();
+  assert.equal(await page.locator("summary").count(),0);
+  await click("Record yourself");
+  await click("Stop recording");
+  assert.ok(await page.locator("audio").isVisible());
+  await click("Next prompt");
+  await page.clock.fastForward(15*60*1000);
+  await page.getByText("Schreiben · review").waitFor();
+  assert.ok(await page.locator("textarea").evaluate(el=>el.readOnly));
+  for (const row of await page.locator("#writing .panel.stack .stack-sm .row").all()) await row.locator("button").last().click();
+  await click("Save score & continue to Sprechen");
+  for (const b of await button("Complete and clear").all()) await b.click();
+  await click("Finish Sprechen");
+  const saved=await state();
+  assert.equal(saved.mocks.length,2);
+  assert.deepEqual(saved.mocks[0],old);
+  assert.equal(saved.mocks[1].mode,"Timed");
+  assert.equal(saved.mocks[1].sprechen,2);
+  assert.equal(saved.mocks[1].review.at(-1).text,"Meine Tasche ist grün.");
+  assert.equal(saved.mocks[1].audioIssue,true);
+  assert.equal(saved.cards.name.box,2);
+  assert.equal(saved.profile.name,"Test");
+  await page.locator("summary").first().click();
+  page.once("dialog",d=>d.accept());
+  await click("Clear saved responses");
+  assert.equal((await state()).mocks[1].review,undefined);
+  await page.reload();
+  assert.deepEqual((await state()).mocks[0],old);
+  await button("Start timed retake").waitFor();
+  await page.selectOption("#section-picker","pruefung");
+  const downloaded=page.waitForEvent("download");
+  await click("Download backup");
+  const backup=await downloaded;
+  const {readFile}=await import("node:fs/promises");
+  assert.deepEqual(JSON.parse(await readFile(await backup.path(),"utf8")).mocks[0],old);
+  await page.selectOption("#section-picker","probe");
+  await click("Start mock exam");
+  const players=button("▶ Play audio");
+  await players.first().click();
+  await page.clock.runFor(2400);
+  await players.nth(1).click();
+  await page.clock.runFor(3000);
+  assert.match(await page.locator(".panel.stack-sm").first().innerText(),/interrupted/i);
+  page.once("dialog",d=>d.dismiss());
+  await page.selectOption("#section-picker","heute");
+  await page.waitForFunction(()=>location.hash==="#probe");
+  assert.equal(await page.locator(".timer").count(),1);
+  page.once("dialog",d=>d.accept());
+  await page.selectOption("#section-picker","heute");
+  await page.locator(".plan").waitFor();
+  const stopped=await page.evaluate(()=>spoken.length);
+  await page.clock.runFor(6000);
+  assert.equal(await page.evaluate(()=>spoken.length),stopped);
+  assert.deepEqual(errors,[]);
+  console.log("PASS timed deadlines, audio retry, mobile navigation, recording, history, clearing and backup");
+} finally {
+  await browser.close();
+}

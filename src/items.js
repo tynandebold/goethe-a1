@@ -10,7 +10,7 @@
     const isRF = kind === "rf";
     const labels = isRF ? ["Richtig", "Falsch"] : options;
     const correctIdx = isRF ? (correct ? 0 : 1) : correct;
-    const feedback = h("div");
+    const feedback = h("div",{role:"status"});
     let picked = null;
     let locked = false;
 
@@ -23,7 +23,10 @@
             if (locked) return;
 
             picked = idx;
-            buttons.forEach((b, j) => b.classList.toggle("selected", j === idx));
+            buttons.forEach((b, j) => {
+              b.classList.toggle("selected", j === idx);
+              b.setAttribute("aria-pressed", String(j === idx));
+            });
 
             if (!exam) {
               reveal();
@@ -48,6 +51,7 @@
         if (j === picked && j !== correctIdx) b.classList.add("wrong");
       });
 
+      if (picked !== null) feedback.textContent = picked===correctIdx ? "Richtig" : "Falsch · "+labels[correctIdx];
       if (picked === null) add(feedback, h("div", { class: "feedback bad" }, "No answer given."));
     }
 
@@ -59,7 +63,7 @@
       feedback
     );
 
-    return { el, max: 1, score: () => (picked === correctIdx ? 1 : 0), reveal, answered: () => picked !== null };
+    return { el, max: 1, score: () => (picked === correctIdx ? 1 : 0), reveal, answer: () => ({prompt, chosen: labels[picked] ?? "—", expected: labels[correctIdx]}), answered: () => picked !== null };
   }
 
   // Audio player that enforces the exam's play count.
@@ -72,41 +76,33 @@
     const replay = h("button", { class: "ghost", type: "button", hidden: true }, "▶ Replay");
     const slow = h("button", { class: "ghost", type: "button", hidden: true }, "▶ Slower");
 
-    async function playOnce(rate) {
-      playing = true;
-      btn.disabled = true;
-
-      await tts.speakLines(lines, { rate });
-      playing = false;
-    }
-
-    btn.addEventListener("click", async () => {
+    status.setAttribute("role", "status");
+    async function play(rate, extra = false) {
       if (playing) return;
-
-      if (exam) {
-        for (let i = 0; i < plays; i++) {
-          count += 1;
-          status.textContent = `Playing ${count} of ${plays}`;
-          await playOnce();
-
-          if (i < plays - 1) await new Promise((r) => setTimeout(r, 2500));
-        }
-
-        status.textContent = "Audio finished";
-
-        return;
-      }
-
-      count += 1;
-      await playOnce();
-      status.textContent = `Played ${count}× (exam: ${plays}×)`;
-      btn.disabled = !unlocked && count >= plays;
-
-      if (btn.disabled) btn.textContent = "Exam limit reached";
-    });
-
-    replay.addEventListener("click", () => playOnce());
-    slow.addEventListener("click", () => playOnce(0.65));
+      playing = true;
+      btn.disabled = replay.disabled = slow.disabled = true;
+      let failed = false;
+      do {
+        status.textContent = extra ? "Replaying" : `Playing ` + (count + 1) + " of " + plays;
+        const audio = tts.speakLines(lines, { rate });
+        const generation = tts.generation();
+        if (!await audio) { failed = true; break; }
+        if (extra) break;
+        count++;
+        if (!exam || count >= plays) break;
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        if (generation !== tts.generation() || !btn.isConnected) { failed = true; break; }
+      } while (true);
+      playing = false;
+      replay.disabled = slow.disabled = false;
+      btn.disabled = count >= plays;
+      btn.textContent = btn.disabled ? "Exam limit reached" : "▶ Play audio";
+      status.textContent = failed ? "Audio interrupted. Check German voices and retry." :
+        exam ? "Audio finished" : `Played ` + count + "× (exam: " + plays + "×)";
+    }
+    btn.onclick = () => play();
+    replay.onclick = () => play(undefined, true);
+    slow.onclick = () => play(0.65, true);
 
     const el = h("div", { class: "row" }, btn, replay, slow, status);
 
@@ -165,11 +161,12 @@
       if (opts.onAnswer) opts.onAnswer(ok);
     }
 
-    const el = h("div", { class: "stack" }, teil === 2 && item.place ? h("span", { class: "label" }, `Ort: ${item.place}`) : null, p.el, q.el, after);
+    const el = h("div", { class: "stack" }, teil === 2 && item.place ? h("span", { class: "label" }, `Ort: ${item.place}`) : null, opts.strict ? null : p.el, q.el, after);
 
     return {
       el,
       max: 1,
+      lines, plays, answers: () => [q.answer()],
       score: q.score,
       reveal: () => {
         q.reveal();
@@ -218,6 +215,7 @@
 
     return {
       el,
+      answers: () => qs.map(q => q.answer()),
       max: qs.length,
       score: () => qs.reduce((sum, q) => sum + q.score(), 0),
       reveal: () => {
@@ -228,6 +226,17 @@
   }
 
   // ---------- Schreiben Teil 1: form ----------
+  function formMatches(value,field) {
+    if (matches(value,field.answer)) return true;
+    if (!/Datum|Liefertag|Anreise|Abreise/.test(field.label)) return false;
+    const date = s => s.trim().match(/^(\d{1,2})\.\s*(\d{1,2})\.?$/);
+    const input=date(value);
+    return Boolean(input && field.answer.some(a=>{
+      const expected=date(a);
+      return expected && +input[1]===+expected[1] && +input[2]===+expected[2];
+    }));
+  }
+
   function form(item, opts) {
     const rows = [];
     const after = h("div");
@@ -238,7 +247,7 @@
         return h("div", { class: "list-row" }, h("div", null, h("div", { class: "label" }, f.label), h("div", { class: "mono" }, f.given)), h("span", { class: "chip" }, "given"));
       }
 
-      const status = h("span", { class: "mono small" });
+      const status = h("span", { class: "mono small", role:"status" });
       let control;
       let value = () => "";
 
@@ -254,14 +263,17 @@
                 if (checked) return;
 
                 chosen = c;
-                btns.forEach((b) => b.classList.toggle("selected", b.textContent === c));
+                btns.forEach((b) => {
+                  b.classList.toggle("selected", b.textContent === c);
+                  b.setAttribute("aria-pressed",String(b.textContent===c));
+                });
               },
             },
             c
           )
         );
 
-        control = h("div", { class: "row" }, btns);
+        control = h("div", { class: "row",role:"group","aria-label":f.label }, btns);
         value = () => chosen || "";
       } else {
         control = h("input", { id: `${item.id}-f${idx}`, type: "text", autocomplete: "off", spellcheck: "false" });
@@ -270,13 +282,13 @@
 
       rows.push({ f, value, control, status });
 
-      return h("div", { class: "stack-sm", style: { padding: "12px 0", borderBottom: "1px solid var(--rule)" } }, h("div", { class: "row-between" }, h("span", { class: "label" }, f.label), status), control);
+      return h("div", { class: "stack-sm", style: { padding: "12px 0", borderBottom: "1px solid var(--rule)" } }, h("div", { class: "row-between" }, h(f.choices?"span":"label", { class: "label", for:control.id || null }, f.label), status), control);
     });
 
     function reveal() {
       checked = true;
       rows.forEach((r) => {
-        const ok = matches(r.value(), r.f.answer);
+        const ok = formMatches(r.value(), r.f);
 
         r.status.textContent = ok ? "✓ richtig" : `✗ ${r.f.answer[0]}`;
         r.status.style.color = ok ? "var(--ok)" : "var(--bad)";
@@ -287,9 +299,17 @@
         }
       });
       add(clear(after), h("div", { class: "muted small" }, item.en));
+      if (rows.some(r => !formMatches(r.value(),r.f))) {
+        add(after,h("button",{class:"ghost",onclick:e=>{
+          const flags=window.A1.getState().flags ??= {};
+          flags[item.id]=rows.filter(r=>!formMatches(r.value(),r.f)).map(r=>r.f.label+" · "+r.value()+" / "+r.f.answer[0]);
+          window.A1.save();
+          e.currentTarget.textContent="Flagged for review in Guide";
+        }},"Flag equivalent answer"));
+      }
     }
 
-    const score = () => rows.reduce((sum, r) => sum + (matches(r.value(), r.f.answer) ? 1 : 0), 0);
+    const score = () => rows.reduce((sum, r) => sum + (formMatches(r.value(), r.f) ? 1 : 0), 0);
     const checkBtn = opts.exam
       ? null
       : h(
@@ -302,7 +322,7 @@
               reveal();
               checkBtn.disabled = true;
 
-              if (opts.onAnswer) opts.onAnswer(score() >= 4, score(), 5);
+              if (opts.onAnswer) opts.onAnswer(score() >= 3, score(), 5);
             },
           },
           "Check form"
@@ -318,12 +338,27 @@
       after
     );
 
-    return { el, max: 5, score, reveal };
+    return { el, max: 5, score, reveal, answers: () => rows.map(r => ({prompt:r.f.label, chosen:r.value(), expected:r.f.answer[0]})) };
   }
 
   // ---------- Schreiben Teil 2: short message, self-scored with the official criteria ----------
+  function autoChecks(item,text) {
+    const formal = item.formal;
+    const greeting = formal ? /^(sehr geehrte[rn]?|guten tag)\b/i : /^(liebe[rn]?|hallo|hi)\b/i;
+    const closing = formal ? /(mit freundlichen grüßen|freundliche grüße|beste grüße)/i :
+      /(grüße|gruß|tschüss|bis (bald|dann|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag))/i;
+    const mismatch = formal ? /\b(du|dich|dir|dein(e|er|em|en|es)?)\b/i : /\b(Sie|Ihnen|Ihr(e|er|em|en|es)?)\b/;
+    const n = wordCount(text);
+    return [
+      {ok:greeting.test(text.trim()),text:formal?"Formal greeting":"Friendly greeting"},
+      {ok:closing.test(text),text:formal?"Formal closing":"Friendly closing"},
+      {ok:n>=25 && n<=45,text:n+" words including greeting and closing. Aim for about 30."},
+      {ok:!mismatch.test(formal ? text : text.replace(/\bSie (ist|hat|liegt|steht|kommt|wohnt|heißt)\b/g,"")),text:formal?"Check formal address (Sie)":"Check informal address (du)"}
+    ];
+  }
+
   function message(item, opts) {
-    const area = h("textarea", { id: `${item.id}-text`, spellcheck: "false", placeholder: item.formal ? "Sehr geehrte Frau ... / Sehr geehrter Herr ..." : "Liebe ... / Lieber ... / Hallo ..." });
+    const area = h("textarea", { id: `${item.id}-text`, spellcheck: "false", "aria-label": "Ihre Nachricht", placeholder: opts.strict ? "" : item.formal ? "Sehr geehrte Frau ... / Sehr geehrter Herr ..." : "Liebe ... / Lieber ... / Hallo ..." });
     const count = h("span", { class: "label" }, "0 words");
     const after = h("div");
     const pointScores = item.points.map(() => null);
@@ -335,19 +370,6 @@
 
       count.textContent = `${n} words${n < 30 ? " · aim for about 30" : ""}`;
     });
-
-    function autoChecks(text) {
-      const greet = /^(liebe|lieber|hallo|hi|sehr geehrte|sehr geehrter|guten tag)/im.test(text.trim());
-      const close = /(grüße|gruß|grüßen|tschüss|bis bald)/i.test(text);
-      const n = wordCount(text);
-
-      return [
-        { ok: greet, text: item.formal ? "Formal greeting (Sehr geehrte/r ...)" : "Greeting (Liebe/Lieber/Hallo ...)" },
-        { ok: close, text: item.formal ? "Closing (Mit freundlichen Grüßen)" : "Closing (Viele Grüße / Liebe Grüße)" },
-        { ok: n >= 25, text: `Length: ${n} words (about 30 expected)` },
-        { ok: !item.formal || !/\b(du|dich|dir|dein)\b/i.test(text), text: item.formal ? "Uses Sie, not du" : "Uses du with a friend" },
-      ];
-    }
 
     function scoreButtons(options, onPick) {
       const btns = options.map(([label, value]) =>
@@ -374,15 +396,19 @@
 
       revealed = true;
       area.readOnly = true;
+      if (!area.value.trim()) {
+        pointScores.fill(0);
+        formScore = 0;
+      }
 
-      const checks = autoChecks(area.value);
+      const checks = autoChecks(item,area.value);
 
       add(clear(after), 
         h(
           "div",
           { class: "stack" },
-          h("div", { class: "panel stack-sm" }, h("span", { class: "label" }, "Automatic checks"), checks.map((c) => h("div", { style: { color: c.ok ? "var(--ok)" : "var(--bad)" } }, `${c.ok ? "✓" : "✗"} ${c.text}`))),
-          h(
+          h("div", { class: "panel stack-sm",role:"status" }, h("span", { class: "label" }, "Automatic checks · suggestions only. Review each point yourself."), checks.map((c) => h("div", { style: { color: c.ok ? "var(--ok)" : "var(--bad)" } }, `${c.ok ? "✓" : "Review ·"} ${c.text}`))),
+          !area.value.trim() ? h("p", null, "Blank message · 0/10") : h(
             "div",
             { class: "panel stack" },
             h("span", { class: "label" }, "Score yourself like the examiner (10 points)"),
@@ -434,13 +460,13 @@
       h("ol", { style: { margin: 0, paddingLeft: "24px", fontSize: "18px" } }, item.points.map((p) => h("li", null, p))),
       h("p", { class: "muted small" }, "Write about 30 words. Cover all three points, in order. Add a greeting and a closing."),
       area,
-      count,
+      opts.strict ? null : count,
       doneBtn ? h("div", { class: "row" }, doneBtn) : null,
       after
     );
 
-    return { el, max: 10, score, reveal, complete: () => !pointScores.includes(null) && formScore !== null };
+    return { el, text: () => area.value, max: 10, score, reveal, complete: () => !pointScores.includes(null) && formScore !== null };
   }
 
-  window.A1.items = { question, hoeren, lesen, form, message };
+  window.A1.items = { autoChecks, formMatches, question, hoeren, lesen, form, message };
 })();

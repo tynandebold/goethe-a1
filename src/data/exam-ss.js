@@ -115,7 +115,7 @@ window.A1_EXAM_SS = {
       task: "Sie haben am Montag um 9 Uhr einen Termin bei Ihrem Arzt, Dr. Weber. Sie können nicht kommen. Schreiben Sie an die Praxis.",
       points: ["Warum können Sie nicht kommen?", "Bitten Sie um einen neuen Termin.", "Wann haben Sie Zeit?"],
       formal: true,
-      sample: "Sehr geehrte Damen und Herren,\nich habe am Montag um 9 Uhr einen Termin bei Dr. Weber. Leider kann ich nicht kommen, denn ich muss arbeiten. Kann ich bitte einen neuen Termin bekommen? Ich habe am Mittwoch oder Donnerstag Zeit, am besten am Nachmittag.\nMit freundlichen Grüßen\nAlex Miller",
+      sample: "Sehr geehrte Damen und Herren,\nleider kann ich am Montag nicht kommen. Ich muss arbeiten. Kann ich bitte einen neuen Termin bekommen? Am Mittwoch habe ich ab 15 Uhr Zeit.\nMit freundlichen Grüßen\nAlex Miller",
       phrases: ["Ich habe am ... einen Termin.", "Leider kann ich nicht kommen, denn ...", "Kann ich bitte einen neuen Termin bekommen?", "Ich habe am ... Zeit.", "am besten am Nachmittag"],
       en: "You have an appointment with your doctor, Dr. Weber, on Monday at 9. You can't come. Write to the practice. 1) Why can't you come? 2) Ask for a new appointment. 3) When do you have time?"
     },
@@ -212,9 +212,18 @@ window.A1_EXAM_SS = {
     ]
   },
 
-  sprechen2Note: "In Teil 2 you can use du or Sie with your partner. Most candidates use du, which is what these cards show. Both are OK, as long as you use one form consistently.",
+  sprechen2Note: "In Teil 2 you can use du or Sie with your partner. Practice both forms. Both are OK, as long as you use one form consistently.",
 
   sprechen2: [
+    {
+      thema: "Termine",
+      cards: [
+        {word:"Arzt",q:"Wann gehen Sie zum Arzt?",a:"Am Montag.",en:"When are you going to the doctor? On Monday."},
+        {word:"Zeit",q:"Haben Sie morgen Zeit?",a:"Ja, ab vier Uhr.",en:"Do you have time tomorrow? Yes, from four."},
+        {word:"Treffen",q:"Wo treffen wir uns?",a:"Vor dem Rathaus.",en:"Where shall we meet? Outside the town hall."},
+        {word:"Telefon",q:"Kann ich Sie anrufen?",a:"Ja, gern.",en:"Can I call you? Yes, certainly."}
+      ]
+    },
     {
       thema: "Essen und Trinken",
       cards: [

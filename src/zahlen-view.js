@@ -60,11 +60,10 @@
   const SPELL_WORDS = ["Schmidt", "Müller", "Becker", "Weber", "Wagner", "Köhler", "Jung", "Fischer", "Vogel", "Schulz", "Hoffmann", "Krüger", "Zimmermann", "Braun", "Wolf", "Kaiser", "Lorenz", "Yilmaz", "Novak", "Quast", "Pankow", "Wedding", "Neukölln", "Spandau", "Köpenick", "Moabit", "Treptow", "Steglitz", "Marzahn", "Lichtenberg"];
   const DAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-  const ORDINAL_DAT = ["", "ersten", "zweiten", "dritten", "vierten", "fünften", "sechsten", "siebten", "achten", "neunten", "zehnten", "elften", "zwölften", "dreizehnten", "vierzehnten", "fünfzehnten", "sechzehnten", "siebzehnten", "achtzehnten", "neunzehnten", "zwanzigsten", "einundzwanzigsten", "zweiundzwanzigsten", "dreiundzwanzigsten", "vierundzwanzigsten", "fünfundzwanzigsten", "sechsundzwanzigsten", "siebenundzwanzigsten", "achtundzwanzigsten"];
+  const ORDINAL_DAT = ["", "ersten", "zweiten", "dritten", "vierten", "fünften", "sechsten", "siebten", "achten", "neunten", "zehnten", "elften", "zwölften", "dreizehnten", "vierzehnten", "fünfzehnten", "sechzehnten", "siebzehnten", "achtzehnten", "neunzehnten", "zwanzigsten", "einundzwanzigsten", "zweiundzwanzigsten", "dreiundzwanzigsten", "vierundzwanzigsten", "fünfundzwanzigsten", "sechsundzwanzigsten", "siebenundzwanzigsten", "achtundzwanzigsten", "neunundzwanzigsten", "dreißigsten", "einunddreißigsten"];
 
   function timeAnswers(hh, mm) {
-    const h12 = ((hh + 11) % 12) + 1;
-    const out = [`${hh}:${pad(mm)}`, `${pad(hh)}:${pad(mm)}`, `${h12}:${pad(mm)}`, `${pad(h12)}:${pad(mm)}`];
+    const out = [`${hh}:${pad(mm)}`, `${pad(hh)}:${pad(mm)}`];
 
     return out.concat(out.map((t) => t.replace(":", ".")));
   }
@@ -83,7 +82,7 @@
     },
     uhrzeit: {
       title: "Clock times",
-      prompt: "Type the time you hear, like 14:30 or 2:30.",
+      prompt: "Use the exact 24-hour time for timetables (14:30). For informal times either half of the day works.",
       gen() {
         const colloquial = Math.random() < 0.5;
         const hh = Math.floor(Math.random() * 24);
@@ -124,7 +123,7 @@
         } else {
           h = base;
           mm = 0;
-          say = `Es ist ${hourColloquial(base)} Uhr.`;
+          say = `Es ist ${hourWord(base)} Uhr.`;
         }
 
         const hhNorm = ((h % 12) + 12) % 12;
@@ -192,8 +191,8 @@
           return { say: `Wir treffen uns am ${d}.`, answers: [d], shown: d, hint: "am + day: am Montag, am Wochenende." };
         }
 
-        const day = 1 + Math.floor(Math.random() * 28);
         const m = Math.floor(Math.random() * 12);
+        const day = 1 + Math.floor(Math.random() * new Date(new Date().getFullYear(),m+1,0).getDate());
 
         return {
           say: `Der Termin ist am ${ORDINAL_DAT[day]} ${MONTHS[m]}.`,
@@ -235,7 +234,7 @@
       }
 
       const item = MODES[mode].gen();
-      const input = h("input", { id: "zahlen-input", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", inputmode: mode === "buchstabieren" || mode === "datum" ? "text" : "decimal" });
+      const input = h("input", { id: "zahlen-input", "aria-label":"Your answer", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", inputmode: mode === "buchstabieren" || mode === "datum" ? "text" : "decimal" });
       const feedback = h("div");
       let answered = false;
       let slow = false;

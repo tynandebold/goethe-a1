@@ -153,6 +153,7 @@
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch (err) {
       console.warn("Could not save progress", err);
+      if (!document.getElementById("storage-warning")) document.body.prepend(h("p", {id:"storage-warning",role:"alert",class:"feedback bad"}, "Could not save progress. Download a backup in Guide before leaving."));
     }
   }
 
@@ -335,46 +336,40 @@
       return kind === "m" && voices.length ? secondVoice().pitch : 1;
     }
 
+    let cancelPending;
+
     function speakOne(text, opts, myToken) {
       return new Promise((resolve) => {
-        if (!supported() || myToken !== token) {
-          resolve();
-
-          return;
-        }
-
+        if (!supported() || myToken !== token || !voices.length) return resolve(false);
         const u = new SpeechSynthesisUtterance(text);
         const voice = voiceFor(opts.voice || "f");
-
         u.lang = "de-DE";
-
-        if (voice) u.voice = voice;
-
+        u.voice = voice;
         u.rate = opts.rate || state.settings.rate || 0.9;
         u.pitch = pitchFor(opts.voice || "f");
-
-        // Safari sometimes never fires onend; fall back to a length-based timeout.
-        const fallback = setTimeout(resolve, 1500 + text.length * 120);
-
-        u.onend = () => {
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
           clearTimeout(fallback);
-          resolve();
+          cancelPending = null;
+          resolve(ok);
         };
+        cancelPending = () => finish(false);
+        const fallback = setTimeout(() => {
+          finish(false);
+          window.speechSynthesis.cancel();
+        }, 4000 + text.length * 180 / u.rate);
+        u.onend = () => finish(myToken === token);
         u.onerror = (e) => {
-          clearTimeout(fallback);
-
-          // An online voice failed (no internet): drop online voices and retry with a local German one.
-          if (voice && !voice.localService && !remoteFailed && e && !["interrupted", "canceled"].includes(e.error)) {
+          if (done) return;
+          if (!voice.localService && !remoteFailed && !["interrupted","canceled"].includes(e.error)) {
             remoteFailed = true;
             refresh();
-            speakOne(text, opts, myToken).then(resolve);
-
-            return;
-          }
-
-          resolve();
+            finish(Promise.resolve().then(() => speakOne(text, opts, myToken)));
+          } else finish(false);
         };
-        window.speechSynthesis.speak(u);
+        try { window.speechSynthesis.speak(u); } catch { finish(false); }
       });
     }
 
@@ -400,7 +395,7 @@
         for (const sentence of sentences) {
           if (myToken !== token) return false;
 
-          await speakOne(sentence, { voice: line.voice, rate: opts && opts.rate }, myToken);
+          if (!await speakOne(sentence, { voice: line.voice, rate: opts && opts.rate }, myToken)) return false;
         }
 
         await wait(gap, myToken);
@@ -415,11 +410,12 @@
 
     function stop() {
       token += 1;
+      cancelPending?.();
 
       if (supported()) window.speechSynthesis.cancel();
     }
 
-    return { supported, speak, speakLines, stop, voiceFor, ensureVoices, isRobotic, listVoices: () => voices.slice().sort((a, b) => isRobotic(a) - isRobotic(b)), hasVoices: () => voices.length > 0 };
+    return { generation: () => token, supported, speak, speakLines, stop, voiceFor, ensureVoices, isRobotic, listVoices: () => voices.slice().sort((a, b) => isRobotic(a) - isRobotic(b)), hasVoices: () => voices.length > 0 };
   })();
 
   // Small speaker button.
@@ -473,6 +469,10 @@
   }
 
   function render() {
+    if (window.A1.guardExam && !window.A1.guardExam()) {
+      history.replaceState(null, "", "#probe");
+      return;
+    }
     tts.stop();
     cleanup.forEach((fn) => fn());
     cleanup = [];
@@ -489,6 +489,11 @@
       }
     });
 
+    const picker = document.getElementById("section-picker");
+    if (picker) {
+      picker.value = name;
+      picker.onchange = () => { const choice = picker.value; picker.value = name; go(choice); };
+    }
     clear(main);
     routes[name](main);
 
