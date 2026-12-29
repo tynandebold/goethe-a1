@@ -35,8 +35,12 @@ try {
     assert.equal(payload.max_tokens,2000);
     const task = JSON.parse(payload.messages[0].content);
     assert.ok(!task.profile);
-    const result = {rows:broken ? [] : task.criteria.map(()=>({credit:"partial",reason:"Partly answered"})),
-      corrections:[],example:"Guten Tag",next:"Check spelling"};
+    const keys = Object.keys(task.criteria);
+    assert.deepEqual(payload.output_config.format.schema.properties.rows.required, keys);
+    const rows = Object.fromEntries(keys.reverse().map(key=>[key,{credit:"partial",reason:key}]));
+    if (broken) delete rows.criterion_1;
+    const result = {rows,
+      corrections:["Hallo","Sie","Ihnen"].map(original=>({original,better:"Guten Tag",why:"Greeting"})),example:"Guten Tag",next:"Check spelling"};
     return Response.json({stop_reason:"end_turn",content:[{text:JSON.stringify(result)}]});
   };
   assert.equal((await send("check",{}, {},env,"OPTIONS")).status,204);
@@ -55,7 +59,14 @@ try {
   assert.deepEqual(await (await send("transcribe",{audio:"YWJj"})).json(),{text:"Hallo"});
   const result = await send("grade",{...input,profile:"excluded"});
   assert.equal(result.headers.get("Cache-Control"),"no-store");
-  assert.equal((await result.json()).rows.length,4);
+  const grade = await result.json();
+  assert.equal(grade.rows.length,4);
+  assert.deepEqual(grade.corrections.map(c => c.original), ["Hallo"]);
+  for (const n of [2,3,7,11]) {
+    const response = await send("grade",{...input,kind:"speaking",criteria:Array(n).fill("Answer")});
+    const feedback = await response.json();
+    assert.deepEqual(feedback.rows.map(r => r.reason), Array.from({length:n}, (_, i) => "criterion_" + (i+1)));
+  }
   assert.equal((await send("grade",{...input,kind:"speaking",criteria:["Name"]})).status,200);
   broken=true;
   assert.equal((await send("grade")).status,502);
