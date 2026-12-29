@@ -3279,8 +3279,6 @@ window.A1_PAPER = {
       return ROBOTIC.some((name) => v.name === name || v.name.startsWith(name + " ("));
     }
 
-    let remoteFailed = false;
-
     function supported() {
       return typeof window !== "undefined" && "speechSynthesis" in window;
     }
@@ -3288,7 +3286,7 @@ window.A1_PAPER = {
     function refresh() {
       if (!supported()) return;
 
-      voices = window.speechSynthesis.getVoices().filter((v) => /^de/i.test(v.lang) && (!remoteFailed || v.localService));
+      voices = window.speechSynthesis.getVoices().filter((v) => /^de/i.test(v.lang));
     }
 
     if (supported()) {
@@ -3345,47 +3343,29 @@ window.A1_PAPER = {
       return matching.sort((a, b) => quality(b) - quality(a) || names.findIndex((n) => a.name.startsWith(n)) - names.findIndex((n) => b.name.startsWith(n)))[0] || null;
     }
 
-    function mainVoice() {
-      return byName(state.settings.voice) || best(natural(), preferred) || natural()[0] || voices[0] || null;
-    }
-
-    // Second speaker in dialogues: a real male voice if installed, else another natural voice, pitched lower.
-    function secondVoice() {
-      const chosen = byName(state.settings.voiceM);
-
-      if (chosen) return { voice: chosen, pitch: 1 };
-
-      const male = best(natural(), preferredMale);
-
-      if (male) return { voice: male, pitch: 1 };
-
-      const main = mainVoice();
-      const other = best(natural().filter((v) => v !== main), preferred) || natural().find((v) => v !== main);
-
-      return other ? { voice: other, pitch: 0.85 } : { voice: main, pitch: 0.75 };
+    function selected(kind) {
+      return kind === "m" ? state.settings.voiceM : state.settings.voice;
     }
 
     function voiceFor(kind) {
-      if (voices.length === 0) return null;
-
-      return kind === "m" ? secondVoice().voice : mainVoice();
-    }
-
-    function pitchFor(kind) {
-      return kind === "m" && voices.length ? secondVoice().pitch : 1;
+      if (selected(kind)) return byName(selected(kind));
+      if (kind !== "m") return best(natural(), preferred) || natural()[0] || voices[0] || null;
+      const main = voiceFor("f");
+      const others = natural().filter((v) => v !== main);
+      return best(others, preferredMale) || best(others, preferred) || others[0] || main || natural()[0] || voices[0] || null;
     }
 
     let cancelPending;
 
     function speakOne(text, opts, myToken) {
       return new Promise((resolve) => {
-        if (!supported() || myToken !== token || !voices.length) return resolve(false);
+        if (!supported() || myToken !== token) return resolve(false);
         const u = new SpeechSynthesisUtterance(text);
-        const voice = voiceFor(opts.voice || "f");
-        u.lang = "de-DE";
+        const voice = opts.voice;
+        u.lang = voice.lang;
         u.voice = voice;
         u.rate = opts.rate || state.settings.rate || 0.9;
-        u.pitch = pitchFor(opts.voice || "f");
+        u.pitch = 1;
         let done = false;
         const finish = (ok) => {
           if (done) return;
@@ -3400,14 +3380,7 @@ window.A1_PAPER = {
           window.speechSynthesis.cancel();
         }, 4000 + text.length * 180 / u.rate);
         u.onend = () => finish(myToken === token);
-        u.onerror = (e) => {
-          if (done) return;
-          if (!voice.localService && !remoteFailed && !["interrupted","canceled"].includes(e.error)) {
-            remoteFailed = true;
-            refresh();
-            finish(Promise.resolve().then(() => speakOne(text, opts, myToken)));
-          } else finish(false);
-        };
+        u.onerror = () => finish(false);
         try { window.speechSynthesis.speak(u); } catch { finish(false); }
       });
     }
@@ -3417,15 +3390,33 @@ window.A1_PAPER = {
     }
 
     // lines: [{ text, voice }]. Resolves when finished or stopped.
-    async function speakLines(lines, opts) {
+    async function speakLines(lines, opts = {}) {
       stop();
 
       const myToken = token;
       const gap = (opts && opts.gap) || 450;
 
       await ensureVoices();
-
+      if (myToken !== token) return false;
+      const fail = (message) => {
+        if (myToken !== token) return false;
+        if (opts.onError) opts.onError(message);
+        else {
+          const warning = h("div", { id: "speech-warning", role: "alert", class: "feedback bad" }, message);
+          document.querySelector("main")?.prepend(warning);
+          warning.scrollIntoView({ block: "nearest" });
+        }
+        return false;
+      };
+      // Resolve both roles before starting so a missing speaker never produces half a dialogue.
+      const speakers = new Map();
+      for (const { voice: kind } of lines) {
+        const voice = voiceFor(kind);
+        if (!voice) return fail((selected(kind) || "German voice") + " unavailable. Check your voice settings and retry.");
+        speakers.set(kind, voice);
+      }
       for (const line of lines) {
+        const voice = speakers.get(line.voice);
         if (myToken !== token) return false;
 
         // Speak sentence by sentence: Chrome's online voices cut off long utterances after ~15 s.
@@ -3434,7 +3425,11 @@ window.A1_PAPER = {
         for (const sentence of sentences) {
           if (myToken !== token) return false;
 
-          if (!await speakOne(sentence, { voice: line.voice, rate: opts && opts.rate }, myToken)) return false;
+          opts.onVoice?.(voice.name, line.voice);
+          if (!await speakOne(sentence, { voice, rate: opts.rate }, myToken)) {
+            return fail("Audio interrupted · " + voice.name + ". " +
+              (voice.localService ? "" : "Check your connection. ") + "Retry or change voice in Settings.");
+          }
         }
 
         await wait(gap, myToken);
@@ -3448,6 +3443,7 @@ window.A1_PAPER = {
     }
 
     function stop() {
+      document.getElementById("speech-warning")?.remove();
       token += 1;
       cancelPending?.();
 
@@ -5028,15 +5024,21 @@ window.A1.recorder = function recorder() {
     const replay = h("button", { class: "ghost", type: "button", hidden: true }, "▶ Replay");
     const slow = h("button", { class: "ghost", type: "button", hidden: true }, "▶ Slower");
 
+    const speaker = h("span", { class: "small" });
     status.setAttribute("role", "status");
     async function play(rate, extra = false) {
       if (playing) return;
       playing = true;
       btn.disabled = replay.disabled = slow.disabled = true;
       let failed = false;
+      speaker.textContent = "";
       do {
         status.textContent = extra ? "Replaying" : `Playing ` + (count + 1) + " of " + plays;
-        const audio = tts.speakLines(lines, { rate });
+        const audio = tts.speakLines(lines, {
+          rate,
+          onVoice: (name) => { speaker.textContent = name; },
+          onError: (message) => { speaker.textContent = message; },
+        });
         const generation = tts.generation();
         if (!await audio) { failed = true; break; }
         if (extra) break;
@@ -5056,7 +5058,7 @@ window.A1.recorder = function recorder() {
     replay.onclick = () => play(undefined, true);
     slow.onclick = () => play(0.65, true);
 
-    const el = h("div", { class: "row" }, btn, replay, slow, status);
+    const el = h("div", { class: "row" }, btn, replay, slow, status, speaker);
 
     function unlock() {
       unlocked = true;
@@ -6097,11 +6099,17 @@ window.A1.recorder = function recorder() {
         for (let n=1;n<=r.plays;n++) {
           if (!current()) return;
           status.textContent = "Aufgabe "+(i+1)+" · "+n+"/"+r.plays;
-          while (!await tts.speakLines(r.lines,{rate:1})) {
+          const progress = status.textContent;
+          let problem;
+          while (!await tts.speakLines(r.lines, {
+            rate: 1,
+            onVoice: (name) => { status.textContent = progress + " · " + name; },
+            onError: (message) => { problem = message; },
+          })) {
             if (!current()) return;
             result.audioIssue=true;
             await new Promise(resolve=>{
-              status.textContent = "Audio failed. Check your German voice. The clock is running. ";
+              status.textContent = "Audio failed. " + (problem || "") + " The clock is running. ";
               add(status,button("Retry audio",resolve));
             });
             if (!current()) return;
@@ -6256,11 +6264,12 @@ window.A1.recorder = function recorder() {
       const b=e.currentTarget;
       b.disabled=true;
       status.textContent="Listening for two German speakers…";
-      const ok=await tts.speakLines([{voice:"f",text:"Guten Tag! Wie heißen Sie?"},{voice:"m",text:"Ich heiße Thomas Braun."}],{rate:1});
+      let problem;
+      const ok=await tts.speakLines([{voice:"f",text:"Guten Tag! Wie heißen Sie?"},{voice:"m",text:"Ich heiße Thomas Braun."}],{rate:1,onVoice:name=>{status.textContent=name;},onError:message=>{problem=message;}});
       b.disabled=false;
       timed.disabled=mixed.disabled=!ok;
       const same=tts.voiceFor("m")===tts.voiceFor("f");
-      status.textContent=ok?(same?"One voice is used for both speakers. Choose a second voice in Guide if available.":"If you heard both lines clearly, begin."):"Audio failed. Check German voices in Guide and retry.";
+      status.textContent=ok?(same?"One voice is used for both speakers. Choose a second voice in Guide if available.":"If you heard both lines clearly, begin."):problem || "Audio failed. Check German voices in Guide and retry.";
     },"ghost");
     show(main,h("h1",null,"Full mock exam"),note("65 written minutes and about 15 minutes speaking. Self-rated estimate. Complete all four parts and reach 60/100. Rounded raw scores × 1.66, then round the total."),
       box(heading("Timed exam"),note("20 minutes of continuous audio, then 45 minutes for reading and writing in either order. Sections close automatically. Feedback follows speaking. Leaving loses the attempt."),
@@ -6436,7 +6445,7 @@ window.A1.recorder = function recorder() {
     const complete = btn("Finish early", () => finish(false), "ghost");
     const actions = h("div", { class: "row" });
     const next = () => blocks.find((b) => !all[b.key]?.done);
-    const content = block.render(state);
+    const content = block.render(state, () => !leaving && deadline !== null && Date.now() < deadline);
     function finish(expired) {
       if (state.done) return;
       if (!expired) state.left = Math.max(0, deadline === null ? state.left : deadline - Date.now());
@@ -6475,6 +6484,7 @@ window.A1.recorder = function recorder() {
         );
       }
       tick();
+      content.refresh?.();
     }
     function pause() {
       if (deadline === null) return;
@@ -6637,7 +6647,7 @@ window.A1.recorder = function recorder() {
     return item;
   }
 
-  function activity(state, skill, item, teil, render) {
+  function activity(state, skill, item, teil, render, afterAnswer) {
     const draft = (state[item.id] ??= {});
     const title = blocks.find((b) => b.key === skill).name + " Teil " + teil;
     const task = render({
@@ -6659,38 +6669,79 @@ window.A1.recorder = function recorder() {
           (s.firstScores ??= {})[item.id] ??= { points: draft.points, max: task.max, mode: "Practice", at: Date.now() };
         }
         window.A1.recordSkill(skill, ok);
+        if (draft.logged) afterAnswer?.();
       },
     });
     return panel(h("span", { class: "label" }, title), task.el);
   }
 
-  function listen(state) {
-    const bank = window.A1_EXAM_HL;
-    return [
-      notes(state, "Who, when and where? Note the first suggestion and the final decision."),
-      [1, 2, 3].map((teil) => {
-        const item = draw(state, "clip" + teil, bank["hoeren" + teil]);
-        return activity(state, "hoeren", item, teil, (o) => items.hoeren(item, teil, o));
-      }),
-      small("Check the transcripts. Which word changed the answer? Add it to your notes."),
-    ];
+  function listen(state, running) {
+    return continuous(state, running, "hoeren", "clip",
+      "Optional notes · Who, when and where? Compare the first suggestion with the final decision.");
   }
 
-  function read(state) {
-    const tasks = [1, 2, 3].map((teil) => {
-      const item = draw(state, "text" + teil, window.A1_EXAM_HL["lesen" + teil]);
-      let text = item;
-      if (teil === 1) {
-        state.order ??= shuffle(item.statements.map((_, i) => i));
-        text = { ...item, statements: state.order.map((i) => item.statements[i]) };
+  function read(state, running) {
+    return continuous(state, running, "lesen", "text",
+      "Optional notes · Copy a phrase that proves your answer, such as a time restriction.");
+  }
+
+  function continuous(state, running, skill, prefix, prompt) {
+    const parts = [1, 2, 3];
+    const pool = (teil) => window.A1_EXAM_HL[skill + teil];
+    const feed = h("div", { class: "stack-lg" });
+    const root = h("div", { class: "stack" },
+      small("Answer all questions in each set to get more until time runs out. You can scroll back to review answers."),
+      notes(state, prompt), feed);
+    // Keep the original three assignments and drafts intact for existing study days.
+    const extra = (state.rounds ??= []);
+    const used = new Set();
+    let complete;
+    function append(round, number) {
+      const available = (teil) => pool(teil).filter((item) => !used.has(item.id));
+      if (!parts.some((teil) => available(teil).length)) used.clear();
+      const ids = [];
+      const tasks = [];
+      for (const teil of parts) {
+        const choices = available(teil);
+        if (!choices.length) continue;
+        const item = draw(round, prefix + teil, choices);
+        ids.push(item.id);
+        used.add(item.id);
+        let text = item;
+        if (skill === "lesen" && teil === 1) {
+          round.order ??= shuffle(item.statements.map((_, i) => i));
+          text = { ...item, statements: round.order.map((i) => item.statements[i]) };
+        }
+        tasks.push(activity(round, skill, item, teil, (o) => items[skill](text, teil, o), refresh));
       }
-      return activity(state, "lesen", item, teil, (o) => items.lesen(text, teil, o));
-    });
-    return [
-      small("Copy the words that prove each answer. Look for differences in dates, prices and opening times."),
-      tasks,
-      notes(state, "Evidence from the texts · one paraphrase or time restriction"),
-    ];
+      complete = () => ids.every((id) => round[id]?.logged);
+      add(feed, h("section", { class: "daily-set stack", "aria-label": "Set " + number },
+        h("h2", null, "Set " + number), tasks));
+    }
+    function refresh() {
+      if (!running()) {
+        tts.stop();
+        for (const button of feed.querySelectorAll(".choices button:enabled, .rf button:enabled")) {
+          button.disabled = true;
+          button.dataset.paused = "";
+        }
+        return;
+      }
+      for (const button of feed.querySelectorAll("[data-paused]")) {
+        button.disabled = false;
+        delete button.dataset.paused;
+      }
+      if (complete()) {
+        const round = {};
+        extra.push(round);
+        append(round, extra.length + 1);
+        save();
+      }
+    }
+    append(state, 1);
+    extra.forEach((round, i) => append(round, i + 2));
+    root.refresh = refresh;
+    return root;
   }
 
   function write(state) {
@@ -6957,48 +7008,55 @@ window.A1.recorder = function recorder() {
 
     const voiceBox = h("div", { class: "grid-2" });
 
-    const voiceSelect = (id, label, settingKey, kind) =>
-      h(
-        "label",
-        { class: "field" },
+    const { tts } = window.A1;
+    const voiceStatus = h("span", { role: "status", class: "small" });
+    const sample = [
+      { voice: "f", text: "Guten Tag! Wie heißen Sie?" },
+      { voice: "m", text: "Ich heiße Markus. Und Sie?" },
+    ];
+    function preview(kind) {
+      voiceStatus.textContent = "Loading voices…";
+      tts.speakLines(sample.filter((line) => !kind || line.voice === kind), {
+        onVoice: (name) => { voiceStatus.textContent = name; },
+        onError: (message) => { voiceStatus.textContent = message; },
+      });
+    }
+    function voiceSelect(id, label, key, kind) {
+      const current = getState().settings[key];
+      const resolved = tts.voiceFor(kind);
+      const missing = current && !resolved;
+      return h("label", { class: "field" },
         h("span", { class: "label" }, label),
-        h(
-          "select",
-          {
-            id,
-            onchange: (e) => {
-              s.settings[settingKey] = e.target.value;
-              save();
-              window.A1.tts.speak(kind === "m" ? "Hallo, ich bin die zweite Stimme." : "Hallo, ich bin die Hauptstimme.", { voice: kind });
-            },
+        h("select", {
+          id,
+          onchange: (e) => {
+            getState().settings[key] = e.target.value;
+            save();
+            renderVoices();
+            preview(kind);
           },
-          window.A1.tts.listVoices().map((v) => h("option", { value: v.name, selected: (window.A1.tts.voiceFor(kind) || {}).name === v.name }, `${v.name}${v.localService ? "" : " · online"}${window.A1.tts.isRobotic(v) ? " · robotic" : ""}`))
-        )
-      );
+        },
+          h("option", { value: "", selected: !current }, "Automatic" + (!current && resolved ? " · " + resolved.name : "")),
+          missing ? h("option", { value: current, selected: true }, current + " · unavailable") : null,
+          tts.listVoices().map((v) => h("option", { value: v.name, selected: current === v.name },
+            v.name + (v.localService ? "" : " · online") + (tts.isRobotic(v) ? " · robotic" : "")))),
+        missing ? h("span", { role: "alert", class: "feedback bad" },
+          current + " unavailable. Reinstall it or choose another voice. Your selection is saved.") : null);
+    }
 
-    const renderVoices = () => {
-      if (!window.A1.tts.supported()) {
-        add(clear(voiceBox), h("div", { class: "feedback bad" }, "This browser has no speech output. Use Chrome, Safari or Edge."));
-
-        return;
-      }
-
-      if (!window.A1.tts.hasVoices()) {
-        add(clear(voiceBox), h("div", { class: "feedback bad" }, "No German voice found, so words would be read in English. On a Mac: System Settings › Accessibility › Spoken Content › System voice › Manage Voices › German, install Anna, then reload this page."));
-
-        return;
-      }
-
-      const hasMale = window.A1.tts.listVoices().some((v) => /^(Markus|Yannick|Conrad|Viktor|Martin|Hans|Stefan)\b/.test(v.name));
-
+    function renderVoices() {
       add(clear(voiceBox),
         voiceSelect("voice-main", "German voice (main)", "voice", "f"),
         voiceSelect("voice-second", "German voice (second speaker in dialogues)", "voiceM", "m"),
-        hasMale ? null : h("p", { class: "small muted", style: { gridColumn: "1 / -1" } }, "For a natural male second voice on a Mac: System Settings › Accessibility › Read & Speak (or Spoken Content) › System voice › Manage Voices › German › download Markus or Yannick. Reload this page and it is used automatically.")
-      );
-    };
-
-    window.A1.tts.ensureVoices().then(renderVoices);
+        !tts.hasVoices() ? h("p", { class: "feedback bad" }, "No German voice available. Install a German system voice or try another browser.") :
+          tts.voiceFor("f") === tts.voiceFor("m") && tts.voiceFor("f") ?
+            h("p", { class: "small" }, "Both speakers use the same voice.") : null);
+    }
+    tts.ensureVoices().then(renderVoices);
+    if (tts.supported()) {
+      window.speechSynthesis.addEventListener("voiceschanged", renderVoices);
+      window.A1.onLeave(() => window.speechSynthesis.removeEventListener?.("voiceschanged", renderVoices));
+    }
 
     const copy = async () => {
       const text = JSON.stringify(getState());
@@ -7022,6 +7080,7 @@ window.A1.recorder = function recorder() {
 
         if (getState().mocks.length && localStorage.getItem("goethe-a1-v1") && !confirm("Replace saved progress with this backup? Download your current backup first.")) return;
         replaceState(parsed);
+        renderVoices();
         backupMsg.textContent = "Progress restored.";
         renderMeta();
       } catch (err) {
@@ -7087,7 +7146,11 @@ window.A1.recorder = function recorder() {
           h("div", { class: "panel-head" }, h("h3", null, "Settings")),
           h("div", { class: "grid-2" }, h("label", { class: "field" }, h("span", { class: "label" }, "Exam date"), dateInput), h("label", { class: "field" }, h("span", { class: "label" }, "Speech speed"), rateSelect)),
           voiceBox,
-          h("div", { class: "row" }, h("button", { class: "ghost", onclick: () => window.A1.tts.speak("Guten Tag! Wie heißen Sie? Ich wohne in Berlin.") }, "▶ Test voice"))
+          h("div", { class: "row" },
+            h("button", { class: "ghost", onclick: () => preview("f") }, "▶ Test main voice"),
+            h("button", { class: "ghost", onclick: () => preview("m") }, "▶ Test second voice"),
+            h("button", { class: "ghost", onclick: () => preview() }, "▶ Test dialogue"),
+            voiceStatus)
         ),
         h(
           "div",

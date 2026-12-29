@@ -801,7 +801,7 @@ await test("pruefung settings and backup", async () => {
   await page.locator("#exam-date").dispatchEvent("change");
   check("countdown appears in header", /(29|30) Tage bis zur Prüfung/.test(await text("#top-meta")), await text("#top-meta"));
   await page.selectOption("#speech-rate", "0.75");
-  await page.click("text=▶ Test voice");
+  await page.click("text=▶ Test main voice");
   check("test voice speaks", (await spoken()).some((t) => t.startsWith("Guten Tag")));
 
   await page.click("text=Copy backup");

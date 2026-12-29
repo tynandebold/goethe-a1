@@ -151,7 +151,7 @@
     const complete = btn("Finish early", () => finish(false), "ghost");
     const actions = h("div", { class: "row" });
     const next = () => blocks.find((b) => !all[b.key]?.done);
-    const content = block.render(state);
+    const content = block.render(state, () => !leaving && deadline !== null && Date.now() < deadline);
     function finish(expired) {
       if (state.done) return;
       if (!expired) state.left = Math.max(0, deadline === null ? state.left : deadline - Date.now());
@@ -190,6 +190,7 @@
         );
       }
       tick();
+      content.refresh?.();
     }
     function pause() {
       if (deadline === null) return;
@@ -352,7 +353,7 @@
     return item;
   }
 
-  function activity(state, skill, item, teil, render) {
+  function activity(state, skill, item, teil, render, afterAnswer) {
     const draft = (state[item.id] ??= {});
     const title = blocks.find((b) => b.key === skill).name + " Teil " + teil;
     const task = render({
@@ -374,38 +375,79 @@
           (s.firstScores ??= {})[item.id] ??= { points: draft.points, max: task.max, mode: "Practice", at: Date.now() };
         }
         window.A1.recordSkill(skill, ok);
+        if (draft.logged) afterAnswer?.();
       },
     });
     return panel(h("span", { class: "label" }, title), task.el);
   }
 
-  function listen(state) {
-    const bank = window.A1_EXAM_HL;
-    return [
-      notes(state, "Who, when and where? Note the first suggestion and the final decision."),
-      [1, 2, 3].map((teil) => {
-        const item = draw(state, "clip" + teil, bank["hoeren" + teil]);
-        return activity(state, "hoeren", item, teil, (o) => items.hoeren(item, teil, o));
-      }),
-      small("Check the transcripts. Which word changed the answer? Add it to your notes."),
-    ];
+  function listen(state, running) {
+    return continuous(state, running, "hoeren", "clip",
+      "Optional notes · Who, when and where? Compare the first suggestion with the final decision.");
   }
 
-  function read(state) {
-    const tasks = [1, 2, 3].map((teil) => {
-      const item = draw(state, "text" + teil, window.A1_EXAM_HL["lesen" + teil]);
-      let text = item;
-      if (teil === 1) {
-        state.order ??= shuffle(item.statements.map((_, i) => i));
-        text = { ...item, statements: state.order.map((i) => item.statements[i]) };
+  function read(state, running) {
+    return continuous(state, running, "lesen", "text",
+      "Optional notes · Copy a phrase that proves your answer, such as a time restriction.");
+  }
+
+  function continuous(state, running, skill, prefix, prompt) {
+    const parts = [1, 2, 3];
+    const pool = (teil) => window.A1_EXAM_HL[skill + teil];
+    const feed = h("div", { class: "stack-lg" });
+    const root = h("div", { class: "stack" },
+      small("Answer all questions in each set to get more until time runs out. You can scroll back to review answers."),
+      notes(state, prompt), feed);
+    // Keep the original three assignments and drafts intact for existing study days.
+    const extra = (state.rounds ??= []);
+    const used = new Set();
+    let complete;
+    function append(round, number) {
+      const available = (teil) => pool(teil).filter((item) => !used.has(item.id));
+      if (!parts.some((teil) => available(teil).length)) used.clear();
+      const ids = [];
+      const tasks = [];
+      for (const teil of parts) {
+        const choices = available(teil);
+        if (!choices.length) continue;
+        const item = draw(round, prefix + teil, choices);
+        ids.push(item.id);
+        used.add(item.id);
+        let text = item;
+        if (skill === "lesen" && teil === 1) {
+          round.order ??= shuffle(item.statements.map((_, i) => i));
+          text = { ...item, statements: round.order.map((i) => item.statements[i]) };
+        }
+        tasks.push(activity(round, skill, item, teil, (o) => items[skill](text, teil, o), refresh));
       }
-      return activity(state, "lesen", item, teil, (o) => items.lesen(text, teil, o));
-    });
-    return [
-      small("Copy the words that prove each answer. Look for differences in dates, prices and opening times."),
-      tasks,
-      notes(state, "Evidence from the texts · one paraphrase or time restriction"),
-    ];
+      complete = () => ids.every((id) => round[id]?.logged);
+      add(feed, h("section", { class: "daily-set stack", "aria-label": "Set " + number },
+        h("h2", null, "Set " + number), tasks));
+    }
+    function refresh() {
+      if (!running()) {
+        tts.stop();
+        for (const button of feed.querySelectorAll(".choices button:enabled, .rf button:enabled")) {
+          button.disabled = true;
+          button.dataset.paused = "";
+        }
+        return;
+      }
+      for (const button of feed.querySelectorAll("[data-paused]")) {
+        button.disabled = false;
+        delete button.dataset.paused;
+      }
+      if (complete()) {
+        const round = {};
+        extra.push(round);
+        append(round, extra.length + 1);
+        save();
+      }
+    }
+    append(state, 1);
+    extra.forEach((round, i) => append(round, i + 2));
+    root.refresh = refresh;
+    return root;
   }
 
   function write(state) {

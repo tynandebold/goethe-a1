@@ -178,11 +178,17 @@
         for (let n=1;n<=r.plays;n++) {
           if (!current()) return;
           status.textContent = "Aufgabe "+(i+1)+" · "+n+"/"+r.plays;
-          while (!await tts.speakLines(r.lines,{rate:1})) {
+          const progress = status.textContent;
+          let problem;
+          while (!await tts.speakLines(r.lines, {
+            rate: 1,
+            onVoice: (name) => { status.textContent = progress + " · " + name; },
+            onError: (message) => { problem = message; },
+          })) {
             if (!current()) return;
             result.audioIssue=true;
             await new Promise(resolve=>{
-              status.textContent = "Audio failed. Check your German voice. The clock is running. ";
+              status.textContent = "Audio failed. " + (problem || "") + " The clock is running. ";
               add(status,button("Retry audio",resolve));
             });
             if (!current()) return;
@@ -337,11 +343,12 @@
       const b=e.currentTarget;
       b.disabled=true;
       status.textContent="Listening for two German speakers…";
-      const ok=await tts.speakLines([{voice:"f",text:"Guten Tag! Wie heißen Sie?"},{voice:"m",text:"Ich heiße Thomas Braun."}],{rate:1});
+      let problem;
+      const ok=await tts.speakLines([{voice:"f",text:"Guten Tag! Wie heißen Sie?"},{voice:"m",text:"Ich heiße Thomas Braun."}],{rate:1,onVoice:name=>{status.textContent=name;},onError:message=>{problem=message;}});
       b.disabled=false;
       timed.disabled=mixed.disabled=!ok;
       const same=tts.voiceFor("m")===tts.voiceFor("f");
-      status.textContent=ok?(same?"One voice is used for both speakers. Choose a second voice in Guide if available.":"If you heard both lines clearly, begin."):"Audio failed. Check German voices in Guide and retry.";
+      status.textContent=ok?(same?"One voice is used for both speakers. Choose a second voice in Guide if available.":"If you heard both lines clearly, begin."):problem || "Audio failed. Check German voices in Guide and retry.";
     },"ghost");
     show(main,h("h1",null,"Full mock exam"),note("65 written minutes and about 15 minutes speaking. Self-rated estimate. Complete all four parts and reach 60/100. Rounded raw scores × 1.66, then round the total."),
       box(heading("Timed exam"),note("20 minutes of continuous audio, then 45 minutes for reading and writing in either order. Sections close automatically. Feedback follows speaking. Leaving loses the attempt."),

@@ -40,18 +40,22 @@ try {
   await page.route("https://fonts.googleapis.com/**", (r) => r.abort());
   await page.addInitScript(() => {
     window.said = [];
+    window.audioLog = [];
+    window.voices = ["Anna", "Google Deutsch", "Markus (Enhanced)"].map((name) =>
+      ({ lang: "de-DE", name, localService: name !== "Google Deutsch" }));
     Object.defineProperty(window, "speechSynthesis", {
-      value: {
+      value: Object.assign(new EventTarget(), {
         speak(u) {
           said.push(u.text);
-          u.onend();
+          audioLog.push([u.voice.name, u.rate, u.pitch]);
+          if (window.offline && !u.voice.localService) u.onerror({ error: "network" });
+          else u.onend();
         },
         cancel() {},
         getVoices() {
-          return [{ lang: "de-DE", name: "Anna", localService: true }];
+          return voices;
         },
-        addEventListener() {},
-      },
+      }),
     });
     window.SpeechSynthesisUtterance = function (text) {
       this.text = text;
@@ -78,6 +82,39 @@ try {
   assert.equal(await page.locator(".routine li.done").count(), 0);
   assert.match(await page.locator("main").innerText(), /6\.1\.2027/);
   assert.match(await page.locator("main").innerText(), /13\.1\.2027/);
+  await page.evaluate(() => A1.go("pruefung"));
+  const main = page.locator("#voice-main");
+  const second = page.locator("#voice-second");
+  const google = "Google Deutsch", markus = "Markus (Enhanced)";
+  await main.selectOption(google);
+  await second.selectOption(markus);
+  await page.reload();
+  assert.equal(await main.inputValue(), google);
+  assert.equal(await second.inputValue(), markus);
+  const preview = async (label) => {
+    await page.evaluate(() => { audioLog.length = 0; });
+    await click("▶ Test " + label);
+    await page.clock.runFor(1200);
+    return page.evaluate(() => audioLog);
+  };
+  assert.deepEqual(await preview("main voice"), [[google, .9, 1], [google, .9, 1]]);
+  assert.deepEqual(await preview("second voice"), [[markus, .9, 1], [markus, .9, 1]]);
+  assert.deepEqual(await preview("dialogue"), [[google, .9, 1], [google, .9, 1], [markus, .9, 1], [markus, .9, 1]]);
+  await page.evaluate(() => {
+    window.removed = voices.pop();
+    speechSynthesis.dispatchEvent(new Event("voiceschanged"));
+  });
+  assert.equal(await second.inputValue(), markus);
+  assert.match(await second.locator("option:checked").innerText(), /unavailable/);
+  assert.deepEqual(await preview("dialogue"), []);
+  await page.evaluate(() => {
+    voices.push(window.removed);
+    speechSynthesis.dispatchEvent(new Event("voiceschanged"));
+  });
+  assert.deepEqual(await preview("second voice"), [[markus, .9, 1], [markus, .9, 1]]);
+  await page.evaluate(() => A1.go("heute"));
+  await page.locator("#daily-progress").waitFor();
+  console.log("PASS selected voices, pitch, speed, dialogue, unavailable and restored speaker");
   for (const [i, name] of names.entries()) {
     if (!i) await enter(i);
     await page.getByRole("heading", { level: 1, name, exact: true }).waitFor();
@@ -120,6 +157,55 @@ try {
       assert.equal(await timer(), "6:50");
       assert.ok(await page.locator(".rf button").first().isDisabled());
     }
+    if (i === 1) {
+      const play = button("▶ Play audio").first();
+      await page.evaluate(() => { window.offline = true; audioLog.length = 0; });
+      await play.click();
+      await page.clock.runFor(1500);
+      assert.equal(await page.evaluate(() => audioLog.at(-1)[0]), google);
+      assert.match(await page.locator(".daily-set").innerText(), /Check your connection/);
+      await page.evaluate(() => { window.offline = false; audioLog.length = 0; });
+      await play.click();
+      await page.clock.runFor(9000);
+      assert.match(await page.locator(".daily-set").innerText(), /Played 1×/i);
+      const voices = await page.evaluate(() => audioLog);
+      assert.deepEqual(new Set(voices.map(([name]) => name)), new Set([google, markus]));
+      assert.ok(voices.every(([,rate,pitch]) => rate === .9 && pitch === 1));
+      assert.ok((await page.locator(".daily-set").innerText()).includes(voices.at(-1)[0]));
+    }
+    if (i === 1 || i === 2) {
+      const skill = i === 1 ? "hoeren" : "lesen";
+      const sets = page.locator(".daily-set");
+      const finishSet = () => sets.last().evaluate((el) => {
+        for (const group of el.querySelectorAll(".choices,.rf")) group.querySelector("button:enabled")?.click();
+      });
+      const remaining = await timer();
+      await finishSet();
+      assert.equal(await sets.count(), 2);
+      assert.equal(await timer(), remaining);
+      await sets.last().locator(".rf button").first().click();
+      await click("Pause");
+      await finishSet();
+      assert.equal(await sets.count(), 2);
+      const before = (await day()).routine[skill].rounds;
+      await page.reload();
+      assert.deepEqual((await day()).routine[skill].rounds, before);
+      assert.equal(await sets.count(), 2);
+      assert.ok(await sets.last().locator(".rf button").first().isDisabled());
+      const size = await page.evaluate((skill) => [1,2,3].reduce((n,t) => n + A1_EXAM_HL[skill+t].length, 0), skill);
+      const ids = async () => {
+        const block = (await day()).routine[skill];
+        return [block, ...block.rounds].flatMap((set) =>
+          [1,2,3].map((t) => set[(skill === "hoeren" ? "clip" : "text") + t]).filter(Boolean));
+      };
+      for (let j = 0; j < size && (await ids()).length < size; j++) await finishSet();
+      assert.equal(new Set(await ids()).size, size);
+      assert.equal((await ids()).length, size);
+      await finishSet();
+      assert.equal((await ids()).length, size + 3);
+      await fit();
+      console.log("PASS", skill, size, "distinct items before recycling, pause and reload");
+    }
     if (i === 3) {
       if ((await day()).routine.schreiben.form) await testForm();
       const letter = page.locator('[aria-label="Ihre Nachricht"]');
@@ -146,6 +232,7 @@ try {
     }
     await page.clock.fastForward(minutes[i] * 60000);
     assert.equal(await timer(), "0:00");
+    if (i === 1 || i === 2) assert.equal(await page.locator(".daily-set .choices button:enabled, .daily-set .rf button:enabled").count(), 0);
     assert.equal(Object.values((await day()).routine).filter((b) => b.done).length, i + 1);
     await click(i === 4 ? "See today’s progress" : "Next · " + names[i + 1]);
   }

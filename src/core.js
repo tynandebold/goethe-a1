@@ -240,8 +240,6 @@
       return ROBOTIC.some((name) => v.name === name || v.name.startsWith(name + " ("));
     }
 
-    let remoteFailed = false;
-
     function supported() {
       return typeof window !== "undefined" && "speechSynthesis" in window;
     }
@@ -249,7 +247,7 @@
     function refresh() {
       if (!supported()) return;
 
-      voices = window.speechSynthesis.getVoices().filter((v) => /^de/i.test(v.lang) && (!remoteFailed || v.localService));
+      voices = window.speechSynthesis.getVoices().filter((v) => /^de/i.test(v.lang));
     }
 
     if (supported()) {
@@ -306,47 +304,29 @@
       return matching.sort((a, b) => quality(b) - quality(a) || names.findIndex((n) => a.name.startsWith(n)) - names.findIndex((n) => b.name.startsWith(n)))[0] || null;
     }
 
-    function mainVoice() {
-      return byName(state.settings.voice) || best(natural(), preferred) || natural()[0] || voices[0] || null;
-    }
-
-    // Second speaker in dialogues: a real male voice if installed, else another natural voice, pitched lower.
-    function secondVoice() {
-      const chosen = byName(state.settings.voiceM);
-
-      if (chosen) return { voice: chosen, pitch: 1 };
-
-      const male = best(natural(), preferredMale);
-
-      if (male) return { voice: male, pitch: 1 };
-
-      const main = mainVoice();
-      const other = best(natural().filter((v) => v !== main), preferred) || natural().find((v) => v !== main);
-
-      return other ? { voice: other, pitch: 0.85 } : { voice: main, pitch: 0.75 };
+    function selected(kind) {
+      return kind === "m" ? state.settings.voiceM : state.settings.voice;
     }
 
     function voiceFor(kind) {
-      if (voices.length === 0) return null;
-
-      return kind === "m" ? secondVoice().voice : mainVoice();
-    }
-
-    function pitchFor(kind) {
-      return kind === "m" && voices.length ? secondVoice().pitch : 1;
+      if (selected(kind)) return byName(selected(kind));
+      if (kind !== "m") return best(natural(), preferred) || natural()[0] || voices[0] || null;
+      const main = voiceFor("f");
+      const others = natural().filter((v) => v !== main);
+      return best(others, preferredMale) || best(others, preferred) || others[0] || main || natural()[0] || voices[0] || null;
     }
 
     let cancelPending;
 
     function speakOne(text, opts, myToken) {
       return new Promise((resolve) => {
-        if (!supported() || myToken !== token || !voices.length) return resolve(false);
+        if (!supported() || myToken !== token) return resolve(false);
         const u = new SpeechSynthesisUtterance(text);
-        const voice = voiceFor(opts.voice || "f");
-        u.lang = "de-DE";
+        const voice = opts.voice;
+        u.lang = voice.lang;
         u.voice = voice;
         u.rate = opts.rate || state.settings.rate || 0.9;
-        u.pitch = pitchFor(opts.voice || "f");
+        u.pitch = 1;
         let done = false;
         const finish = (ok) => {
           if (done) return;
@@ -361,14 +341,7 @@
           window.speechSynthesis.cancel();
         }, 4000 + text.length * 180 / u.rate);
         u.onend = () => finish(myToken === token);
-        u.onerror = (e) => {
-          if (done) return;
-          if (!voice.localService && !remoteFailed && !["interrupted","canceled"].includes(e.error)) {
-            remoteFailed = true;
-            refresh();
-            finish(Promise.resolve().then(() => speakOne(text, opts, myToken)));
-          } else finish(false);
-        };
+        u.onerror = () => finish(false);
         try { window.speechSynthesis.speak(u); } catch { finish(false); }
       });
     }
@@ -378,15 +351,33 @@
     }
 
     // lines: [{ text, voice }]. Resolves when finished or stopped.
-    async function speakLines(lines, opts) {
+    async function speakLines(lines, opts = {}) {
       stop();
 
       const myToken = token;
       const gap = (opts && opts.gap) || 450;
 
       await ensureVoices();
-
+      if (myToken !== token) return false;
+      const fail = (message) => {
+        if (myToken !== token) return false;
+        if (opts.onError) opts.onError(message);
+        else {
+          const warning = h("div", { id: "speech-warning", role: "alert", class: "feedback bad" }, message);
+          document.querySelector("main")?.prepend(warning);
+          warning.scrollIntoView({ block: "nearest" });
+        }
+        return false;
+      };
+      // Resolve both roles before starting so a missing speaker never produces half a dialogue.
+      const speakers = new Map();
+      for (const { voice: kind } of lines) {
+        const voice = voiceFor(kind);
+        if (!voice) return fail((selected(kind) || "German voice") + " unavailable. Check your voice settings and retry.");
+        speakers.set(kind, voice);
+      }
       for (const line of lines) {
+        const voice = speakers.get(line.voice);
         if (myToken !== token) return false;
 
         // Speak sentence by sentence: Chrome's online voices cut off long utterances after ~15 s.
@@ -395,7 +386,11 @@
         for (const sentence of sentences) {
           if (myToken !== token) return false;
 
-          if (!await speakOne(sentence, { voice: line.voice, rate: opts && opts.rate }, myToken)) return false;
+          opts.onVoice?.(voice.name, line.voice);
+          if (!await speakOne(sentence, { voice, rate: opts.rate }, myToken)) {
+            return fail("Audio interrupted · " + voice.name + ". " +
+              (voice.localService ? "" : "Check your connection. ") + "Retry or change voice in Settings.");
+          }
         }
 
         await wait(gap, myToken);
@@ -409,6 +404,7 @@
     }
 
     function stop() {
+      document.getElementById("speech-warning")?.remove();
       token += 1;
       cancelPending?.();
 

@@ -4,13 +4,14 @@ Study app for the adult Goethe-Zertifikat A1, Start Deutsch 1. Plain HTML and Ja
 
 ## Today’s 35 minutes
 
-Heute opens with five blocks. Wortschatz (5 minutes) prioritizes missed words. Hören (8) covers three listening tasks. Lesen (7) includes a note, two ads and a sign. Schreiben (8) alternates a form plus a note with a standalone message. Sprechen (7) alternates informal and formal exchanges. Grammar, numbers, additional practice and the weekly mock are separate.
+Heute opens with five blocks. Wortschatz (5 minutes) prioritizes missed words. Hören (8) and Lesen (7) add another set automatically after you answer every question in a set. They draw from all three parts and use the whole practice bank before repeating exercises within a block. Notes are optional. Schreiben (8) alternates a form plus a note with a standalone message. Sprechen (7) alternates informal and formal exchanges. Grammar, numbers, additional practice and the weekly mock are separate.
 
 Start any block. Use Pause or leave the block to save your remaining time. Resume from Heute. At zero the block is complete and stays open for review. Finish early and Undo completion are available. The next timer only starts when you choose it. Completion tracks time or manual check-off, independently of scores. Each local calendar day starts fresh. Previous study days shows the last seven sessions. Notes and drafts are stored in the same local backup as other progress.
 
 ## Studying
 
 - Open [the deployed app](https://tynandebold.com/goethe-a1/) or open `dist/index.html` in Chrome or Safari. Install a German speech voice for listening. The three official recordings in Hören stream from Goethe's media host and need internet access.
+- In Settings, test each German voice separately or play a dialogue. Automatic chooses from available voices. If a selected voice is missing or fails, playback stops with a warning. Retry or select a different voice.
 - Guided practice lets you review one section at a time. Timed exams run listening for 20 minutes, reading and writing together for 45 minutes, and speaking for up to 15 minutes. Keep the exam visible and the device awake. Leaving an unfinished attempt discards it.
 - Timed mode offers one reserved paper and a mixed bank. Opening the reserved paper marks it as exposed. Repeats and history use the IDs recorded since the update. Older scores retain their saved totals.
 - Scores are estimates. Speaking and the short message require self-assessment. Check performance with a partner and fresh [official papers](https://www.goethe.de/ins/de/de/prf/gzsd1/ueb.html). See [Goethe's rules](https://www.goethe.de/pro/relaunch/prf/be/Durchfuehrungsbestimmungen_A1_Start_Deutsch_1.pdf) for scoring and administration.

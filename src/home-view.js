@@ -177,48 +177,55 @@
 
     const voiceBox = h("div", { class: "grid-2" });
 
-    const voiceSelect = (id, label, settingKey, kind) =>
-      h(
-        "label",
-        { class: "field" },
+    const { tts } = window.A1;
+    const voiceStatus = h("span", { role: "status", class: "small" });
+    const sample = [
+      { voice: "f", text: "Guten Tag! Wie heißen Sie?" },
+      { voice: "m", text: "Ich heiße Markus. Und Sie?" },
+    ];
+    function preview(kind) {
+      voiceStatus.textContent = "Loading voices…";
+      tts.speakLines(sample.filter((line) => !kind || line.voice === kind), {
+        onVoice: (name) => { voiceStatus.textContent = name; },
+        onError: (message) => { voiceStatus.textContent = message; },
+      });
+    }
+    function voiceSelect(id, label, key, kind) {
+      const current = getState().settings[key];
+      const resolved = tts.voiceFor(kind);
+      const missing = current && !resolved;
+      return h("label", { class: "field" },
         h("span", { class: "label" }, label),
-        h(
-          "select",
-          {
-            id,
-            onchange: (e) => {
-              s.settings[settingKey] = e.target.value;
-              save();
-              window.A1.tts.speak(kind === "m" ? "Hallo, ich bin die zweite Stimme." : "Hallo, ich bin die Hauptstimme.", { voice: kind });
-            },
+        h("select", {
+          id,
+          onchange: (e) => {
+            getState().settings[key] = e.target.value;
+            save();
+            renderVoices();
+            preview(kind);
           },
-          window.A1.tts.listVoices().map((v) => h("option", { value: v.name, selected: (window.A1.tts.voiceFor(kind) || {}).name === v.name }, `${v.name}${v.localService ? "" : " · online"}${window.A1.tts.isRobotic(v) ? " · robotic" : ""}`))
-        )
-      );
+        },
+          h("option", { value: "", selected: !current }, "Automatic" + (!current && resolved ? " · " + resolved.name : "")),
+          missing ? h("option", { value: current, selected: true }, current + " · unavailable") : null,
+          tts.listVoices().map((v) => h("option", { value: v.name, selected: current === v.name },
+            v.name + (v.localService ? "" : " · online") + (tts.isRobotic(v) ? " · robotic" : "")))),
+        missing ? h("span", { role: "alert", class: "feedback bad" },
+          current + " unavailable. Reinstall it or choose another voice. Your selection is saved.") : null);
+    }
 
-    const renderVoices = () => {
-      if (!window.A1.tts.supported()) {
-        add(clear(voiceBox), h("div", { class: "feedback bad" }, "This browser has no speech output. Use Chrome, Safari or Edge."));
-
-        return;
-      }
-
-      if (!window.A1.tts.hasVoices()) {
-        add(clear(voiceBox), h("div", { class: "feedback bad" }, "No German voice found, so words would be read in English. On a Mac: System Settings › Accessibility › Spoken Content › System voice › Manage Voices › German, install Anna, then reload this page."));
-
-        return;
-      }
-
-      const hasMale = window.A1.tts.listVoices().some((v) => /^(Markus|Yannick|Conrad|Viktor|Martin|Hans|Stefan)\b/.test(v.name));
-
+    function renderVoices() {
       add(clear(voiceBox),
         voiceSelect("voice-main", "German voice (main)", "voice", "f"),
         voiceSelect("voice-second", "German voice (second speaker in dialogues)", "voiceM", "m"),
-        hasMale ? null : h("p", { class: "small muted", style: { gridColumn: "1 / -1" } }, "For a natural male second voice on a Mac: System Settings › Accessibility › Read & Speak (or Spoken Content) › System voice › Manage Voices › German › download Markus or Yannick. Reload this page and it is used automatically.")
-      );
-    };
-
-    window.A1.tts.ensureVoices().then(renderVoices);
+        !tts.hasVoices() ? h("p", { class: "feedback bad" }, "No German voice available. Install a German system voice or try another browser.") :
+          tts.voiceFor("f") === tts.voiceFor("m") && tts.voiceFor("f") ?
+            h("p", { class: "small" }, "Both speakers use the same voice.") : null);
+    }
+    tts.ensureVoices().then(renderVoices);
+    if (tts.supported()) {
+      window.speechSynthesis.addEventListener("voiceschanged", renderVoices);
+      window.A1.onLeave(() => window.speechSynthesis.removeEventListener?.("voiceschanged", renderVoices));
+    }
 
     const copy = async () => {
       const text = JSON.stringify(getState());
@@ -242,6 +249,7 @@
 
         if (getState().mocks.length && localStorage.getItem("goethe-a1-v1") && !confirm("Replace saved progress with this backup? Download your current backup first.")) return;
         replaceState(parsed);
+        renderVoices();
         backupMsg.textContent = "Progress restored.";
         renderMeta();
       } catch (err) {
@@ -307,7 +315,11 @@
           h("div", { class: "panel-head" }, h("h3", null, "Settings")),
           h("div", { class: "grid-2" }, h("label", { class: "field" }, h("span", { class: "label" }, "Exam date"), dateInput), h("label", { class: "field" }, h("span", { class: "label" }, "Speech speed"), rateSelect)),
           voiceBox,
-          h("div", { class: "row" }, h("button", { class: "ghost", onclick: () => window.A1.tts.speak("Guten Tag! Wie heißen Sie? Ich wohne in Berlin.") }, "▶ Test voice"))
+          h("div", { class: "row" },
+            h("button", { class: "ghost", onclick: () => preview("f") }, "▶ Test main voice"),
+            h("button", { class: "ghost", onclick: () => preview("m") }, "▶ Test second voice"),
+            h("button", { class: "ghost", onclick: () => preview() }, "▶ Test dialogue"),
+            voiceStatus)
         ),
         h(
           "div",

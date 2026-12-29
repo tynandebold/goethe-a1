@@ -81,15 +81,21 @@
     const replay = h("button", { class: "ghost", type: "button", hidden: true }, "▶ Replay");
     const slow = h("button", { class: "ghost", type: "button", hidden: true }, "▶ Slower");
 
+    const speaker = h("span", { class: "small" });
     status.setAttribute("role", "status");
     async function play(rate, extra = false) {
       if (playing) return;
       playing = true;
       btn.disabled = replay.disabled = slow.disabled = true;
       let failed = false;
+      speaker.textContent = "";
       do {
         status.textContent = extra ? "Replaying" : `Playing ` + (count + 1) + " of " + plays;
-        const audio = tts.speakLines(lines, { rate });
+        const audio = tts.speakLines(lines, {
+          rate,
+          onVoice: (name) => { speaker.textContent = name; },
+          onError: (message) => { speaker.textContent = message; },
+        });
         const generation = tts.generation();
         if (!await audio) { failed = true; break; }
         if (extra) break;
@@ -109,7 +115,7 @@
     replay.onclick = () => play(undefined, true);
     slow.onclick = () => play(0.65, true);
 
-    const el = h("div", { class: "row" }, btn, replay, slow, status);
+    const el = h("div", { class: "row" }, btn, replay, slow, status, speaker);
 
     function unlock() {
       unlocked = true;
