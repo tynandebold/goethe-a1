@@ -11,6 +11,7 @@ const scripts = [
   "data/paper.js",
   "core.js",
   "recorder.js",
+  "coach.js",
   "vocab-view.js",
   "grammar-view.js",
   "zahlen-view.js",

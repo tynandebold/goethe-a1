@@ -321,6 +321,7 @@
             h("button", { class: "ghost", onclick: () => preview() }, "▶ Test dialogue"),
             voiceStatus)
         ),
+        window.A1.coach.settings(),
         h(
           "div",
           { class: "panel stack" },

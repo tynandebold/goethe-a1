@@ -498,7 +498,13 @@
       );
     return [
       small("Use " + register + " today. Speak before checking any sample. Twice a week, ask someone to change the questions."),
-      window.A1.recorder(),
+      window.A1.coach.practice([
+        ["Introduce yourself · " + bank.sprechen1.keywords.join(", "), 1],
+        ["Spell " + state.spell, 1], ["Say a fictional " + state.number, 1],
+        ["Ask about " + theme.thema + " using " + mine.word + " (" + register + ")", 2],
+        ["Answer · " + partner.q, 1], ["Make a request · " + request.label + " (" + register + ")", 2],
+        ["React to " + (formal ? other.request : other.alt), 1],
+      ]),
       panel(
         h("h2", null, "1 · Sich vorstellen"),
         bank.sprechen1.keywords.join(" · "),

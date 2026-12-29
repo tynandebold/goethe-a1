@@ -225,7 +225,7 @@ a:hover { color: var(--signal); }
 
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
 
-input[type="text"], input[type="date"], input[type="number"], textarea, select {
+input[type="url"], input[type="password"], input[type="text"], input[type="date"], input[type="number"], textarea, select {
   font: inherit;
   font-size: 17px;
   padding: 10px 12px;

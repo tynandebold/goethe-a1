@@ -237,7 +237,7 @@ a:hover { color: var(--signal); }
 
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
 
-input[type="text"], input[type="date"], input[type="number"], textarea, select {
+input[type="url"], input[type="password"], input[type="text"], input[type="date"], input[type="number"], textarea, select {
   font: inherit;
   font-size: 17px;
   padding: 10px 12px;
@@ -3603,24 +3603,26 @@ window.A1.recorder = function recorder() {
   const {h,add} = window.A1;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
     return h("p",{class:"muted small"},"Recording unavailable. Practice aloud or use a voice memo.");
-  let media, url, disposed = false;
-  const status=h("span",{role:"status",class:"small muted"},"Optional · audio stays on this page");
+  let media, url, blob, disposed = false;
+  const status=h("span",{role:"status",class:"small muted"},"Optional · local unless you send it");
   const audio=h("audio",{controls:true,hidden:true});
   const toggle=h("button",{class:"ghost",onclick:async()=>{
     if (media?.state==="recording") { stop(); return; }
     toggle.disabled=true;
     let stream;
     try {
+      blob = null;
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
       if (disposed) { release(stream); return; }
       const chunks=[];
-      media=new MediaRecorder(stream);
+      media=new MediaRecorder(stream, {audioBitsPerSecond: 32000});
       media.ondataavailable=e=>chunks.push(e.data);
       media.onstop=()=>{
         release(stream);
         if (disposed) return;
         if (url) URL.revokeObjectURL(url);
-        url=URL.createObjectURL(new Blob(chunks,{type:media.mimeType}));
+        blob = new Blob(chunks,{type:media.mimeType});
+        url=URL.createObjectURL(blob);
         audio.src=url;
         audio.hidden=false;
         toggle.disabled=false;
@@ -3646,9 +3648,11 @@ window.A1.recorder = function recorder() {
     release(media?.stream);
   }
   root.stopRecording=stop;
+  root.recording=()=>blob;
   const observer=new MutationObserver(()=>{
     if (root.isConnected) return;
     disposed=true;
+    blob=null;
     observer.disconnect();
     stop();
     audio.pause();
@@ -3657,6 +3661,203 @@ window.A1.recorder = function recorder() {
   observer.observe(document.getElementById("main"),{childList:true,subtree:true});
   return root;
 };
+
+// ---- coach.js
+// Optional coach. Credentials are tab-scoped and never part of a study backup.
+(function () {
+  const { h, add, clear, getState, save } = window.A1;
+  const key = "a1-coach-session";
+  const note = text => h("p", { class: "small muted" }, text);
+  const button = (text, onclick) => h("button", { type: "button", class: "ghost", onclick }, text);
+  const guide = () => h("a", { href: "#pruefung" }, "Connect in Exam guide & settings → AI coach");
+  function connection() {
+    try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
+  }
+  async function request(path, data, config = connection()) {
+    if (!config || !/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(config.url)
+        || !/^coach_[a-f0-9]{64}$/.test(config.code)) throw Error("Use your workers.dev URL and coach_ access code, never an API key.");
+    let res;
+    try {
+      res = await fetch(config.url + "/" + path, {
+        method: "POST", redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + config.code },
+        body: JSON.stringify(data), signal: AbortSignal.timeout(90000),
+      });
+    } catch { throw Error("Cannot reach the Worker. Check your connection and URL, then retry."); }
+    const result = await res.json().catch(() => null);
+    if (!res.ok || !result) throw Error(result?.error || "No feedback received. Try again later.");
+    return result;
+  }
+
+  function settings() {
+    const url = h("input", { type: "url", placeholder: "https://goethe-a1-coach.…workers.dev", autocomplete: "off" });
+    url.value = connection()?.url || "";
+    const code = h("input", { type: "password", placeholder: "coach_…", autocomplete: "off" });
+    const status = h("p", { role: "status" }, connection() ? "Connected in this tab" : "Off · self-assessment available");
+    const connect = button("Connect coach", async () => {
+      const config = { url: url.value.trim().replace(/\/$/, ""), code: code.value.trim() };
+      code.value = "";
+      connect.disabled = disconnect.disabled = true;
+      status.textContent = "Checking access…";
+      try {
+        sessionStorage.removeItem(key);
+        if (!(await request("check", {}, config)).ready) throw Error("Worker not ready.");
+        sessionStorage.setItem(key, JSON.stringify(config));
+        status.textContent = "Connected in this tab";
+      } catch (e) { status.textContent = e.message; }
+      finally { connect.disabled = disconnect.disabled = false; }
+    });
+    const disconnect = button("Disconnect", () => {
+      sessionStorage.removeItem(key);
+      code.value = url.value = "";
+      status.textContent = "Disconnected";
+    });
+    const history = h("div", { class: "stack-sm" });
+    function renderHistory() {
+      const records = getState().coachHistory || [];
+      add(clear(history), records.length ? records.slice().reverse().map(record =>
+        h("details", null, h("summary", null, new Date(record.at).toLocaleDateString() + " · " + record.kind + " · " + label(record)),
+          feedback(record))) : note("No practice checks saved."));
+    }
+    renderHistory();
+    return h("section", { class: "panel stack coach" }, h("h3", null, "AI coach · optional"),
+      note("Use only your own Worker on the live site. Your access code stays in this tab. Never enter an Anthropic key here."),
+      h("a", { href: "https://github.com/tynandebold/goethe-a1/blob/main/worker/README.md", target: "_blank", rel: "noopener" }, "Set up your Worker ↗"),
+      h("div", { class: "grid-2" }, h("label", { class: "field" }, "Worker URL", url), h("label", { class: "field" }, "Coach access code", code)),
+      h("div", { class: "row" }, connect, disconnect), status,
+      h("details", null, h("summary", null, "Last 30 practice checks"),
+        note("Answers and feedback are included in backups. Clear exam responses separately in exam history."), history,
+        button("Clear practice feedback", () => {
+          if (!confirm("Remove saved practice checks?")) return;
+          delete getState().coachHistory;
+          save();
+          renderHistory();
+        })));
+  }
+
+  const label = r => r.points + "/" + r.max;
+  function feedback(r) {
+    return h("div", { class: "stack-sm" }, h("b", null, "AI estimate · " + label(r)),
+      h("p", { class: "doc" }, r.answer),
+      r.rows.map(row => h("div", null, h("b", null, row.criterion + " · " + label(row)), h("p", null, row.reason))),
+      r.corrections.map(c => h("div", null, h("s", null, c.original), " → ", h("b", null, c.better), note(c.why))),
+      h("b", null, "A1 example"), h("p", { class: "doc" }, r.example), h("b", null, "Try next"), r.next);
+  }
+
+  function panel({ kind, task, rows, area, recorder, exam, update }) {
+    const spoken = kind === "speaking";
+    const title = spoken ? "Sprechen" : "Schreiben";
+    const prior = exam?.ai?.[kind];
+    if (!connection() && !prior) return h("div", { class: "small" }, "Optional AI feedback · ", guide());
+    const root = h("details", { class: "panel coach" }, h("summary", null, title + " · AI feedback"));
+    const stack = h("div", { class: "stack" });
+    add(root, stack);
+    if (prior) add(stack, feedback(prior));
+    if (!connection()) return add(stack, guide());
+    let input = area || h("textarea", { "aria-label": spoken ? "German transcript" : "Message retry", maxlength: spoken ? 6000 : 1500 });
+    if (prior) input.value = prior.answer;
+    const status = h("p", { role: "status" });
+    const output = h("div", { class: "stack-sm" });
+    let previous = prior;
+    let original = Boolean(exam && !prior);
+    const check = button("Check with AI", grade);
+    const upload = button("Send recording for transcription", transcribe);
+    const busy = value => { check.disabled = upload.disabled = value; };
+    const again = button("Try again", () => {
+      if (area && !exam && input === area) {
+        input = h("textarea", { "aria-label": "Message retry", maxlength: 1500 });
+        input.value = previous.answer;
+        stack.insertBefore(input, check.parentElement);
+      }
+      input.readOnly = false;
+      input.focus();
+      input.select();
+      status.textContent = "Revise your answer or record again, then check to compare.";
+    });
+    again.hidden = !prior;
+    if (spoken) add(stack, note("Use invented details. Audio goes to Cloudflare only when you send it. Type or correct the German transcript before grading. Pronunciation isn’t assessed."),
+      recorder ? upload : null, exam ? rows.map(([text], i) => note((i + 1) + ". " + text)) : null);
+    if (!area || exam) add(stack, h("label", { class: "field" }, spoken ? "Your words only · in task order" : "Submitted message", input));
+    add(stack, note("Check sends the prompt and answer via your Worker to Claude. Estimates and answers are saved locally and included in backups. Use fictional details."),
+      h("div", { class: "row" }, check, again), status, output);
+
+    async function transcribe() {
+      const blob = recorder.recording?.();
+      if (!blob?.size || blob.size > 6000000) {
+        status.textContent = "Stop recording first. Use a clip under 6 MB or type your answer.";
+        return;
+      }
+      if (!confirm("Send this recording to Cloudflare for German transcription? This replaces the transcript.")) return;
+      busy(true);
+      input.readOnly = true;
+      status.textContent = "Transcribing…";
+      try {
+        const audio = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(Error("Cannot read recording."));
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.readAsDataURL(blob);
+        });
+        const result = await request("transcribe", { audio });
+        input.value = result.text;
+        status.textContent = "Check the transcript. Remove partner speech and personal details before grading.";
+      } catch (e) { status.textContent = e.message; }
+      finally { busy(false); input.readOnly = false; }
+    }
+
+    async function grade() {
+      const answer = input.value.trim();
+      if (!answer) { status.textContent = "Add your German answer first."; return; }
+      if (answer === previous?.answer) { status.textContent = "Change your answer before checking again."; return; }
+      busy(true);
+      status.textContent = "Checking your answer…";
+      try {
+        const criteria = rows.map(([text]) => text);
+        const result = await request("grade", { kind, task, criteria, answer });
+        if (!root.isConnected || (exam && !exam.review)) return;
+        if (result.rows?.length !== rows.length) throw Error("Incomplete grading. Retry.");
+        const scored = rows.map(([criterion, max, unseen], i) => {
+          const { credit, reason } = result.rows[i];
+          const factor = { full: 1, partial: 0.5, none: 0 }[credit];
+          if (!Number.isFinite(factor)) throw Error("Invalid score. Retry.");
+          return { criterion, max, points: unseen ? 0 : max * factor, reason: unseen ? "Unseen at hand-in" : reason };
+        });
+        const sum = key => scored.reduce((n, row) => n + row[key], 0);
+        const record = { at: Date.now(), kind, answer, rows: scored, points: sum("points"), max: sum("max"),
+          corrections: result.corrections, example: result.example, next: result.next };
+        add(clear(output), previous ? h("details", null, h("summary", null, "Previous · " + label(previous)), feedback(previous)) : null, feedback(record));
+        status.textContent = previous ? "Compared · " + label(previous) + " → " + label(record) : "Estimate only · self-score unchanged";
+        if (original) {
+          (exam.ai ??= {})[kind] = record;
+          original = false;
+          update();
+        } else {
+          const history = (getState().coachHistory ??= []);
+          history.push(record);
+          if (history.length > 30) history.shift();
+        }
+        save();
+        previous = record;
+        again.hidden = false;
+      } catch (e) { status.textContent = e.message; }
+      finally { busy(false); }
+    }
+    return root;
+  }
+
+  function writing(item, area, exam, update) {
+    return panel({ kind: "writing", task: item.task, area, exam, update,
+      rows: [...item.points.map(p => [p, 3]), [item.formal ? "Formal greeting, closing and Sie" : "Friendly greeting, closing and du", 1]] });
+  }
+  function speaking(rows, recorder, exam, update) {
+    return panel({ kind: "speaking", task: "Respond to the German A1 prompts in order.", rows, recorder, exam, update });
+  }
+  function practice(rows) {
+    const recorder = window.A1.recorder();
+    return [recorder, speaking(rows, recorder)];
+  }
+  window.A1.coach = { settings, writing, speaking, practice };
+})();
 
 // ---- vocab-view.js
 /* Wortschatz: spaced-repetition flashcards, article drill, word list. */
@@ -5453,6 +5654,7 @@ window.A1.recorder = function recorder() {
       h("ol", { style: { margin: 0, paddingLeft: "24px", fontSize: "18px" } }, item.points.map((p) => h("li", null, p))),
       h("p", { class: "muted small" }, "Write about 30 words. Cover all three points, in order. Add a greeting and a closing."),
       area,
+      opts.exam ? null : window.A1.coach.writing(item, area),
       opts.strict ? null : count,
       doneBtn ? h("div", { class: "row" }, doneBtn) : null,
       after
@@ -5741,7 +5943,7 @@ window.A1.recorder = function recorder() {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.recorder(),
+        window.A1.coach.practice([["Introduce yourself · " + d.keywords.join(", "), 1], ["Spell a word", 1], ["Say a number", 1]]),
         header("Sprechen Teil 1 · 3 points", "Introduce yourself", "You get cards with seven keywords. Say one sentence for each. Then the examiner asks you to spell something and say a number. Be ready for a different spelling or number prompt."),
         h("div", { class: "grid-2" }, fields),
         h("div", { class: "panel stack-sm" }, h("div", { class: "row-between" }, h("span", { class: "label" }, "Your introduction"), speakButton(() => introText(profile) || d.sample)), out),
@@ -5809,7 +6011,7 @@ window.A1.recorder = function recorder() {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.recorder(),
+        window.A1.coach.practice([["Ask about " + theme.thema + " using " + mine.word, 2], ["Answer · " + partner.q, 1]]),
         header("Sprechen Teil 2 · 6 points", "Ask and answer", "You draw a card with a topic and a word. Ask your partner a question that uses the word. Then answer your partner's question. Short is fine; a correct question is what scores."),
         theme.note ? h("p", { class: "small muted" }, theme.note) : null,
         h("div", { class: "row" }, h("div", { class: "topic-card" }, h("span", { class: "label" }, `Thema: ${theme.thema}`), h("div", { class: "w" }, mine.word))),
@@ -5861,7 +6063,7 @@ window.A1.recorder = function recorder() {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.recorder(),
+        window.A1.coach.practice([["Make a polite request · " + mine.label, 2], ["React to " + partner.request, 1]]),
         header("Sprechen Teil 3 · 6 points", "Make a request", "You get a picture card. Ask your partner for something, or to do something, politely. Then react to your partner's request. \"Können Sie bitte ...?\" or \"Ich hätte gern ...\" works for almost every card."),
         h(
           "div",
@@ -6143,19 +6345,19 @@ window.A1.recorder = function recorder() {
         if (!ok) { result.audioIssue=true; el.textContent="Audio failed · retry"; }
         el.disabled=false;
       });
-      const task = (title,body,max,example) => tasks.push({title,body,max,example});
+      const task = (title,body,max,example,cue="") => tasks.push({title,body,max,example,cue});
       task("Stellen Sie sich vor.",window.A1_EXAM_SS.sprechen1.keywords.join(" · "),1,intro);
       task("Buchstabieren Sie bitte "+pick(["Ihren Nachnamen","Ihren Wohnort","Ihre Straße"])+".","",1,"Say every letter using German letter names.");
       task("Wie ist Ihre "+pick(["Telefonnummer","Postleitzahl","Hausnummer"])+"?","",1,"Say the requested number clearly.");
       for (const theme of exam.themes) {
         const [mine,other]=shuffle(theme.cards);
-        task("Fragen Sie · "+theme.thema,h("div",{class:"topic-card"},mine.word),2,mine.q);
-        task("Antworten Sie · "+theme.thema,partner(other.q),1,other.q+" · "+other.a);
+        task("Fragen Sie · "+theme.thema,h("div",{class:"topic-card"},mine.word),2,mine.q,mine.word);
+        task("Antworten Sie · "+theme.thema,partner(other.q),1,other.q+" · "+other.a,other.q);
       }
       for (let i=0;i<4;i+=2) {
         const [mine,other]=exam.cards.slice(i,i+2);
-        task("Formulieren Sie eine Bitte.",h("div",{class:"emoji-card",role:"img","aria-label":mine.label},mine.icon),2,mine.request);
-        task("Reagieren Sie.",partner(other.request),1,other.request+" · "+other.response);
+        task("Formulieren Sie eine Bitte.",h("div",{class:"emoji-card",role:"img","aria-label":mine.label},mine.icon),2,mine.request,mine.label);
+        task("Reagieren Sie.",partner(other.request),1,other.request+" · "+other.response,other.request);
       }
       if (!strict) return rateSpeaking();
       let i=0;
@@ -6191,15 +6393,17 @@ window.A1.recorder = function recorder() {
         clearInterval(clock);
         tts.stop();
         result.sprechen=Math.round(tasks.reduce((s,t)=>s+t.points,0));
-        result.ratings=tasks.map(({title,points,max,example})=>({title,points,max,example}));
+        recording.stopRecording?.();
+        result.ratings=tasks.map(({title,points,max,example,cue})=>({title,points,max,example,cue}));
         cleanup();
-        finishExam(main,result);
+        finishExam(main,result,recording);
       };
       const content=[heading("Sprechen · self-assessment"),note("Give full credit for a complete, intelligible response even with minor errors. These are practice weights. Ask a partner to check."),rows,warn];
       if (strict) show(main,recording,content,button("Finish Sprechen",finish));
       else {
         const end=Date.now()+900000;
-        show(main,h("div",{class:"exam-clock panel timer"}),window.A1.recorder(),content,button("Finish Sprechen",finish));
+        recording=window.A1.recorder();
+        show(main,h("div",{class:"exam-clock panel timer"}),recording,content,button("Finish Sprechen",finish));
         const timer=main.querySelector(".timer");
         const tick=()=>{const left=Math.ceil((end-Date.now())/1000);timer.textContent="Sprechen · "+Math.ceil(left/60)+" min remaining"; if(left<0) result.overtime=true;};
         tick(); clock=setInterval(tick,1000);
@@ -6213,7 +6417,7 @@ window.A1.recorder = function recorder() {
     if (strict) stream(id,status);
   }
 
-  function review(entry) {
+  function review(entry,recording) {
     if (!entry.review) return note("No saved responses");
     const detail=h("details",null,h("summary",null,"Review answers"));
     const sources = [...Object.values(window.A1_EXAM_HL), ...Object.values(window.A1_PAPER),
@@ -6232,9 +6436,35 @@ window.A1.recorder = function recorder() {
         row.answers?.map(a=>h("p",null,a.prompt || item.intro || item.statement || "", " · You chose ",a.chosen||"—"," · Key ",a.expected)),
         item.points ? [item.points.join(" · "),h("p",{class:"doc"},row.text||"Blank"),note(item.sample)] : null));
     }
+    const message = entry.review.find(row => typeof row.text === "string");
+    const prompt = sources.find(item => item.id === message?.id && item.points);
+    if (prompt && entry.ratings) {
+      const comparison = h("p", {role:"status"});
+      const update = () => {
+        const { writing, speaking } = entry.ai || {};
+        const form = entry.review.find(row => row.max === 5 && row.answers)?.points ?? 0;
+        const schreiben = writing ? form + Math.round(writing.points) : message.text.trim() ? null : form;
+        const sprechen = speaking ? Math.round(speaking.points) : null;
+        comparison.textContent = [
+          "Original " + entry.total + "/100",
+          schreiben !== null && "AI Schreiben " + schreiben + "/15 (including form)",
+          speaking && "AI Sprechen " + sprechen + "/15",
+          schreiben !== null && speaking && "AI estimate " + score({...entry, schreiben, sprechen}) + "/100",
+        ].filter(Boolean).join(" · ");
+      };
+      update();
+      const area = h("textarea", {readonly:true, "aria-label":"Submitted message"});
+      area.value = message.text;
+      add(detail, heading("Optional AI review"), comparison,
+        note("First checks estimate the submitted exam. Retries count as practice. Original scores stay unchanged."),
+        message.text.trim() ? window.A1.coach.writing(prompt, area, entry, update) : note("Blank message · 0/10"),
+        entry.ratings.every(t=>typeof t.cue==="string") ? window.A1.coach.speaking(
+          entry.ratings.map((t,i)=>[t.title+" "+t.cue,t.max,i>=entry.shown]), recording, entry, update) : null);
+    }
     add(detail,entry.ratings?.map(t=>h("p",null,t.title," · ",t.points+"/"+t.max," · ",t.example)),
       button("Clear saved responses",()=>{
         if (!confirm("Remove these responses and message? Your score will stay.")) return;
+        delete entry.ai;
         delete entry.review;
         delete entry.ratings;
         save();
@@ -6243,7 +6473,7 @@ window.A1.recorder = function recorder() {
     return detail;
   }
 
-  function finishExam(main,r) {
+  function finishExam(main,r,recording) {
     r.total=score(r);
     r.written=scaled(r.hoeren+r.lesen+r.schreiben);
     const first=getState().firstScores ??= {};
@@ -6256,7 +6486,7 @@ window.A1.recorder = function recorder() {
       h("b",null,r.total>=60?"bestanden · "+grade(r.total):grade(r.total)),
       note("Self-rated estimate · pass at 60 · "+r.repeated+" of "+r.ids.length+" listening, reading and writing tasks previously seen"+(r.overtime?" · overtime":"")+(r.audioIssue?" · audio issue":"")),
       Object.entries(parts).map(([k,name])=>h("div",{class:"row-between"},name,h("b",null,r[k]+"/15 · ≈"+scaled(r[k])+"/25"))),
-      h("a",{class:"btn primary",href:"#"+weak},"Practice "+parts[weak]),review(r)),
+      h("a",{class:"btn primary",href:"#"+weak},"Practice "+parts[weak]),note("Open Review answers for optional AI checks. Send any recording before leaving this page."),recording,review(r,recording)),
       button("Exam history",()=>renderIntro(main),"ghost"));
   }
 
@@ -6799,7 +7029,13 @@ window.A1.recorder = function recorder() {
       );
     return [
       small("Use " + register + " today. Speak before checking any sample. Twice a week, ask someone to change the questions."),
-      window.A1.recorder(),
+      window.A1.coach.practice([
+        ["Introduce yourself · " + bank.sprechen1.keywords.join(", "), 1],
+        ["Spell " + state.spell, 1], ["Say a fictional " + state.number, 1],
+        ["Ask about " + theme.thema + " using " + mine.word + " (" + register + ")", 2],
+        ["Answer · " + partner.q, 1], ["Make a request · " + request.label + " (" + register + ")", 2],
+        ["React to " + (formal ? other.request : other.alt), 1],
+      ]),
       panel(
         h("h2", null, "1 · Sich vorstellen"),
         bank.sprechen1.keywords.join(" · "),
@@ -7159,6 +7395,7 @@ window.A1.recorder = function recorder() {
             h("button", { class: "ghost", onclick: () => preview() }, "▶ Test dialogue"),
             voiceStatus)
         ),
+        window.A1.coach.settings(),
         h(
           "div",
           { class: "panel stack" },

@@ -1,0 +1,11 @@
+{
+  "name": "goethe-a1-coach",
+  "main": "index.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "718251", "simple": { "limit": 12, "period": 60 } }
+  ]
+}

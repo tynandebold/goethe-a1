@@ -215,19 +215,19 @@
         if (!ok) { result.audioIssue=true; el.textContent="Audio failed · retry"; }
         el.disabled=false;
       });
-      const task = (title,body,max,example) => tasks.push({title,body,max,example});
+      const task = (title,body,max,example,cue="") => tasks.push({title,body,max,example,cue});
       task("Stellen Sie sich vor.",window.A1_EXAM_SS.sprechen1.keywords.join(" · "),1,intro);
       task("Buchstabieren Sie bitte "+pick(["Ihren Nachnamen","Ihren Wohnort","Ihre Straße"])+".","",1,"Say every letter using German letter names.");
       task("Wie ist Ihre "+pick(["Telefonnummer","Postleitzahl","Hausnummer"])+"?","",1,"Say the requested number clearly.");
       for (const theme of exam.themes) {
         const [mine,other]=shuffle(theme.cards);
-        task("Fragen Sie · "+theme.thema,h("div",{class:"topic-card"},mine.word),2,mine.q);
-        task("Antworten Sie · "+theme.thema,partner(other.q),1,other.q+" · "+other.a);
+        task("Fragen Sie · "+theme.thema,h("div",{class:"topic-card"},mine.word),2,mine.q,mine.word);
+        task("Antworten Sie · "+theme.thema,partner(other.q),1,other.q+" · "+other.a,other.q);
       }
       for (let i=0;i<4;i+=2) {
         const [mine,other]=exam.cards.slice(i,i+2);
-        task("Formulieren Sie eine Bitte.",h("div",{class:"emoji-card",role:"img","aria-label":mine.label},mine.icon),2,mine.request);
-        task("Reagieren Sie.",partner(other.request),1,other.request+" · "+other.response);
+        task("Formulieren Sie eine Bitte.",h("div",{class:"emoji-card",role:"img","aria-label":mine.label},mine.icon),2,mine.request,mine.label);
+        task("Reagieren Sie.",partner(other.request),1,other.request+" · "+other.response,other.request);
       }
       if (!strict) return rateSpeaking();
       let i=0;
@@ -263,15 +263,17 @@
         clearInterval(clock);
         tts.stop();
         result.sprechen=Math.round(tasks.reduce((s,t)=>s+t.points,0));
-        result.ratings=tasks.map(({title,points,max,example})=>({title,points,max,example}));
+        recording.stopRecording?.();
+        result.ratings=tasks.map(({title,points,max,example,cue})=>({title,points,max,example,cue}));
         cleanup();
-        finishExam(main,result);
+        finishExam(main,result,recording);
       };
       const content=[heading("Sprechen · self-assessment"),note("Give full credit for a complete, intelligible response even with minor errors. These are practice weights. Ask a partner to check."),rows,warn];
       if (strict) show(main,recording,content,button("Finish Sprechen",finish));
       else {
         const end=Date.now()+900000;
-        show(main,h("div",{class:"exam-clock panel timer"}),window.A1.recorder(),content,button("Finish Sprechen",finish));
+        recording=window.A1.recorder();
+        show(main,h("div",{class:"exam-clock panel timer"}),recording,content,button("Finish Sprechen",finish));
         const timer=main.querySelector(".timer");
         const tick=()=>{const left=Math.ceil((end-Date.now())/1000);timer.textContent="Sprechen · "+Math.ceil(left/60)+" min remaining"; if(left<0) result.overtime=true;};
         tick(); clock=setInterval(tick,1000);
@@ -285,7 +287,7 @@
     if (strict) stream(id,status);
   }
 
-  function review(entry) {
+  function review(entry,recording) {
     if (!entry.review) return note("No saved responses");
     const detail=h("details",null,h("summary",null,"Review answers"));
     const sources = [...Object.values(window.A1_EXAM_HL), ...Object.values(window.A1_PAPER),
@@ -304,9 +306,35 @@
         row.answers?.map(a=>h("p",null,a.prompt || item.intro || item.statement || "", " · You chose ",a.chosen||"—"," · Key ",a.expected)),
         item.points ? [item.points.join(" · "),h("p",{class:"doc"},row.text||"Blank"),note(item.sample)] : null));
     }
+    const message = entry.review.find(row => typeof row.text === "string");
+    const prompt = sources.find(item => item.id === message?.id && item.points);
+    if (prompt && entry.ratings) {
+      const comparison = h("p", {role:"status"});
+      const update = () => {
+        const { writing, speaking } = entry.ai || {};
+        const form = entry.review.find(row => row.max === 5 && row.answers)?.points ?? 0;
+        const schreiben = writing ? form + Math.round(writing.points) : message.text.trim() ? null : form;
+        const sprechen = speaking ? Math.round(speaking.points) : null;
+        comparison.textContent = [
+          "Original " + entry.total + "/100",
+          schreiben !== null && "AI Schreiben " + schreiben + "/15 (including form)",
+          speaking && "AI Sprechen " + sprechen + "/15",
+          schreiben !== null && speaking && "AI estimate " + score({...entry, schreiben, sprechen}) + "/100",
+        ].filter(Boolean).join(" · ");
+      };
+      update();
+      const area = h("textarea", {readonly:true, "aria-label":"Submitted message"});
+      area.value = message.text;
+      add(detail, heading("Optional AI review"), comparison,
+        note("First checks estimate the submitted exam. Retries count as practice. Original scores stay unchanged."),
+        message.text.trim() ? window.A1.coach.writing(prompt, area, entry, update) : note("Blank message · 0/10"),
+        entry.ratings.every(t=>typeof t.cue==="string") ? window.A1.coach.speaking(
+          entry.ratings.map((t,i)=>[t.title+" "+t.cue,t.max,i>=entry.shown]), recording, entry, update) : null);
+    }
     add(detail,entry.ratings?.map(t=>h("p",null,t.title," · ",t.points+"/"+t.max," · ",t.example)),
       button("Clear saved responses",()=>{
         if (!confirm("Remove these responses and message? Your score will stay.")) return;
+        delete entry.ai;
         delete entry.review;
         delete entry.ratings;
         save();
@@ -315,7 +343,7 @@
     return detail;
   }
 
-  function finishExam(main,r) {
+  function finishExam(main,r,recording) {
     r.total=score(r);
     r.written=scaled(r.hoeren+r.lesen+r.schreiben);
     const first=getState().firstScores ??= {};
@@ -328,7 +356,7 @@
       h("b",null,r.total>=60?"bestanden · "+grade(r.total):grade(r.total)),
       note("Self-rated estimate · pass at 60 · "+r.repeated+" of "+r.ids.length+" listening, reading and writing tasks previously seen"+(r.overtime?" · overtime":"")+(r.audioIssue?" · audio issue":"")),
       Object.entries(parts).map(([k,name])=>h("div",{class:"row-between"},name,h("b",null,r[k]+"/15 · ≈"+scaled(r[k])+"/25"))),
-      h("a",{class:"btn primary",href:"#"+weak},"Practice "+parts[weak]),review(r)),
+      h("a",{class:"btn primary",href:"#"+weak},"Practice "+parts[weak]),note("Open Review answers for optional AI checks. Send any recording before leaving this page."),recording,review(r,recording)),
       button("Exam history",()=>renderIntro(main),"ghost"));
   }
 

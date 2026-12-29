@@ -8,6 +8,10 @@ Heute opens with five blocks. Wortschatz (5 minutes) prioritizes missed words. H
 
 Start any block. Use Pause or leave the block to save your remaining time. Resume from Heute. At zero the block is complete and stays open for review. Finish early and Undo completion are available. The next timer only starts when you choose it. Completion tracks time or manual check-off, independently of scores. Each local calendar day starts fresh. Previous study days shows the last seven sessions. Notes and drafts are stored in the same local backup as other progress.
 
+## Optional AI feedback
+
+[Set up the personal Cloudflare Worker](worker/README.md) to check writing and speaking in practice and after submitting a mock exam. Review German transcripts before grading. AI estimates never replace existing scores.
+
 ## Studying
 
 - Open [the deployed app](https://tynandebold.com/goethe-a1/) or open `dist/index.html` in Chrome or Safari. Install a German speech voice for listening. The three official recordings in Hören stream from Goethe's media host and need internet access.
@@ -21,7 +25,7 @@ Start any block. Use Pause or leave the block to save your remaining time. Resum
 
 Progress stays in localStorage under `goethe-a1-v1` for the current origin and browser profile. A new build at the same origin reuses that data. A different browser, domain or local file has separate storage. Clearing site data removes progress.
 
-Use **Guide → Backup → Download backup** before switching devices or clearing data. The JSON includes profile details, flagged form answers and written responses. Keep it private. Load the file and restore it from the text box on the destination. Restoring replaces the current data. Clear individual completed responses in exam history to keep just scores and item statistics. Optional microphone recordings stay in memory and disappear when you leave the recording view.
+Use **Guide → Backup → Download backup** before switching devices or clearing data. The JSON includes profile details, flagged form answers and written responses. Keep it private. Load the file and restore it from the text box on the destination. Restoring replaces the current data. Clear individual completed responses in exam history to keep just scores and item statistics. Recordings stay in memory until you leave the recording view. If you confirm transcription, audio is sent to Cloudflare. Optional grading sends the task and answer to Claude via your Worker. Checked answers and feedback are included in backups.
 
 ## Development
 

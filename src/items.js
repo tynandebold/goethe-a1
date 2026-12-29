@@ -503,6 +503,7 @@
       h("ol", { style: { margin: 0, paddingLeft: "24px", fontSize: "18px" } }, item.points.map((p) => h("li", null, p))),
       h("p", { class: "muted small" }, "Write about 30 words. Cover all three points, in order. Add a greeting and a closing."),
       area,
+      opts.exam ? null : window.A1.coach.writing(item, area),
       opts.strict ? null : count,
       doneBtn ? h("div", { class: "row" }, doneBtn) : null,
       after

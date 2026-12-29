@@ -3,24 +3,26 @@ window.A1.recorder = function recorder() {
   const {h,add} = window.A1;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
     return h("p",{class:"muted small"},"Recording unavailable. Practice aloud or use a voice memo.");
-  let media, url, disposed = false;
-  const status=h("span",{role:"status",class:"small muted"},"Optional · audio stays on this page");
+  let media, url, blob, disposed = false;
+  const status=h("span",{role:"status",class:"small muted"},"Optional · local unless you send it");
   const audio=h("audio",{controls:true,hidden:true});
   const toggle=h("button",{class:"ghost",onclick:async()=>{
     if (media?.state==="recording") { stop(); return; }
     toggle.disabled=true;
     let stream;
     try {
+      blob = null;
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
       if (disposed) { release(stream); return; }
       const chunks=[];
-      media=new MediaRecorder(stream);
+      media=new MediaRecorder(stream, {audioBitsPerSecond: 32000});
       media.ondataavailable=e=>chunks.push(e.data);
       media.onstop=()=>{
         release(stream);
         if (disposed) return;
         if (url) URL.revokeObjectURL(url);
-        url=URL.createObjectURL(new Blob(chunks,{type:media.mimeType}));
+        blob = new Blob(chunks,{type:media.mimeType});
+        url=URL.createObjectURL(blob);
         audio.src=url;
         audio.hidden=false;
         toggle.disabled=false;
@@ -46,9 +48,11 @@ window.A1.recorder = function recorder() {
     release(media?.stream);
   }
   root.stopRecording=stop;
+  root.recording=()=>blob;
   const observer=new MutationObserver(()=>{
     if (root.isConnected) return;
     disposed=true;
+    blob=null;
     observer.disconnect();
     stop();
     audio.pause();
