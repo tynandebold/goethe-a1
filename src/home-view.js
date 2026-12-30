@@ -58,17 +58,21 @@
     const days = daysUntil(s.settings.examDate);
     const mock = window.A1.mock.lastMock();
     const mockFresh = mock && Date.now() - mock.at < 7 * 86400000;
-    const papers = days === null || days < 0 ? null : h("div",{class:"panel stack-sm"},
-      h("b",null,"Fresh papers · exam countdown"),
+    const papers = h("div",{class:"panel stack-sm"},
+      h("b",null,"Official Goethe papers · Start Deutsch 1"),
+      h("p",null,"For your baseline, take the adult A1-Modellsatz under exam conditions. Play the recording once, including its pauses. Check the key afterwards."),
+      h("a",{href:"https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/sd_1_modellsatz.pdf",target:"_blank",rel:"noopener"},"A1-Modellsatz · question paper and key ↗"),
+      h("a",{href:"https://goethemp4s.akamaized.net/resources/files/mp430/pruefungstraining_1_hoeren_a1_erwachsene.mp4",target:"_blank",rel:"noopener"},"A1-Modellsatz · listening recording (17:08) ↗"),
+      h("p",null,"Save these two papers for fresh timed checks 14 and 7 days before your exam."),
       [14,7].map((offset,i)=>{
-        const date=new Date(s.settings.examDate+"T12:00:00");
-        date.setDate(date.getDate()-offset);
+        const date=days === null || days < 0 ? null : new Date(s.settings.examDate+"T12:00:00");
+        date?.setDate(date.getDate()-offset);
         return h("a",{href:"https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/sd_1_uebungssatz0"+(i+1)+".pdf",target:"_blank",rel:"noopener"},
-          "Übungssatz 0"+(i+1)+" · "+date.toLocaleDateString("de-DE")+(days===offset?" · today":days<offset?" · use if still unseen":""));
+          "Übungssatz 0"+(i+1)+(date?" · "+date.toLocaleDateString("de-DE")+(days===offset?" · today":days<offset?" · use if still unseen":""):""));
       }),
       h("a",{href:"#hoeren"},"Open Hören for the matching recordings"));
     const extras = h("ul", {class:"plan extras"},
-      planItem(mockFresh, "Weekly · full mock exam", mock ? `Last one: ${mock.total}/100 on ${new Date(mock.at).toLocaleDateString("de-DE")}.` : "Take one now for a baseline, then once a week.", "Start", () => go("probe")),
+      planItem(mockFresh, "Weekly · full mock exam (unofficial)", mock ? `Last one: ${mock.total}/100 on ${new Date(mock.at).toLocaleDateString("de-DE")}.` : "Practise once a week with an unofficial app paper.", "Start", () => go("probe")),
       g.next ? planItem(t.tasks.grammar, `Grammatik · ${g.next.title}`, "Read the one-page lesson, then the 10-question drill.", "Open", () => go("grammatik", (m) => window.A1.grammar.renderLesson(m, g.next))) : planItem(true, "Grammatik · all lessons mastered", "Redo any lesson to stay sharp.", "Open", () => go("grammatik")),
       planItem(t.tasks.zahlen, "Zahlen drill · 10 items", "Hear numbers, times or prices and type them. 3 minutes.", "Drill", () => go("zahlen")),
       planItem(false, "Extra practice · "+skill.name,skill.task,"Open",()=>go(skill.route))
@@ -131,7 +135,7 @@
           }),
           Object.entries(s.practice || {}).map(([title, r]) => h("p", null, title + " · " + r.points + "/" + r.max + " points in " + r.attempts + " attempts"))),
         days !== null && days >= 0 ? h("p",{class:"panel"}, v.fresh + " new cards left · " + (s.settings.newPerDay ? "about " + Math.ceil(v.fresh / s.settings.newPerDay) + " study days at your current pace. " : "new cards paused. ") +
-          (days > 14 ? "Take the official baseline now. Save the two fresh papers for 14 and 7 days before your exam." : days > 7 ? "Use the first official practice set this week." : "Use your last fresh set under time, then review missed items.")) : null
+          (days > 14 ? "Use the A1-Modellsatz above for your first timed check." : days > 7 ? "Use the first official practice set this week." : "Use your last fresh set under time, then review missed items.")) : null
       )
     );
   }

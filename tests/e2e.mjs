@@ -10,6 +10,7 @@ function check(name, cond, detail) {
 }
 
 async function test(name, fn) {
+  console.log("Testing",name);
   try {
     await fn();
   } catch (e) {

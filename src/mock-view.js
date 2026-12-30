@@ -387,7 +387,7 @@
       const same=tts.voiceFor("m")===tts.voiceFor("f");
       status.textContent=ok?(same?"One voice is used for both speakers. Choose a second voice in Guide if available.":"If you heard both lines clearly, begin."):problem || "Audio failed. Check German voices in Guide and retry.";
     },"ghost");
-    show(main,h("h1",null,"Full mock exam"),note("65 written minutes and about 15 minutes speaking. Self-rated estimate. Complete all four parts and reach 60/100. Rounded raw scores × 1.66, then round the total."),
+    show(main,h("h1",null,"Full mock exam"),note("These are unofficial app papers. For the official A1-Modellsatz, see Heute. 65 written minutes and about 15 minutes speaking. Self-rated estimate. Complete all four parts and reach 60/100. Rounded raw scores × 1.66, then round the total."),
       box(heading("Timed exam"),note("20 minutes of continuous audio, then 45 minutes for reading and writing in either order. Sections close automatically. Feedback follows speaking. Leaving loses the attempt."),
         note(used.filter(x=>!x).length+" of 6 reserved papers unseen. Opening a paper marks it as used. Mixed exams draw from practice."), picker,
         check,status,h("div",{class:"row"},timed,mixed)),

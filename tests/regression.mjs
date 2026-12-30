@@ -43,6 +43,10 @@ try {
     };
   });
   await page.goto(file);
+  await page.getByText("Official Goethe papers · Start Deutsch 1",{exact:true}).waitFor();
+  assert.match(await page.getByRole("link",{name:/Modellsatz · question paper/}).getAttribute("href"),/sd_1_modellsatz[.]pdf$/);
+  assert.match(await page.getByRole("link",{name:/Modellsatz · listening recording/}).getAttribute("href"),/pruefungstraining_1_hoeren_a1_erwachsene[.]mp4$/);
+  assert.equal(await page.getByText("Take the official baseline now.",{exact:false}).count(),0);
   const old={at:new Date(2026,11,28,12).getTime(),hoeren:10,lesen:10,sprechen:12,schreiben:10,total:70,written:50};
   await page.evaluate(m=>{
     localStorage.setItem("goethe-a1-v1",JSON.stringify({v:1,mocks:[m],settings:{rate:0.75},cards:{name:{box:2,due:1}},profile:{name:"Test"}}));
@@ -71,6 +75,24 @@ try {
           if(r.score()!==r.max || r.el.querySelectorAll(".correct").length!==keys.length) throw Error(item.id);
         }
       }
+    }
+    // Score each new form through the rendered controls, including distractors.
+    for(const paper of A1_PAPERS.slice(1)){
+      const item=paper.schreiben1[0];
+      const form=items.form(item,{exam:true});
+      if(form.score()!==0) throw Error("Blank form "+item.id);
+      for(const [index,field] of item.fields.entries()){
+        if(field.given!==undefined) continue;
+        if(field.choices){
+          const buttons=Array.from(form.el.querySelectorAll('[role="group"]'))
+            .find(el=>el.getAttribute("aria-label")===field.label).querySelectorAll("button");
+          const before=form.score();
+          for(const btn of buttons) if(!field.answer.includes(btn.textContent))btn.click();
+          if(form.score()!==before) throw Error("Wrong choice awarded "+item.id);
+          Array.from(buttons).find(btn=>field.answer.includes(btn.textContent)).click();
+        }else form.el.querySelector("#"+item.id+"-f"+index).value=field.answer[0];
+      }
+      if(form.score()!==5) throw Error("Incorrect form score "+item.id);
     }
     const original=Math.random;
     function generate(key,sequence) {
