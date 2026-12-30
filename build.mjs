@@ -1,6 +1,8 @@
 // Inlines src/ into dist/index.html (standalone, open locally) and dist/artifact.html (body-only, for publishing).
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
+import { banks } from "./src/data/extra.mjs";
+import { papers } from "./src/data/reserved.mjs";
 const SRC = new URL("./src/", import.meta.url);
 const read = (p) => readFileSync(new URL(p, SRC), "utf8");
 const scripts = [
@@ -10,6 +12,7 @@ const scripts = [
   "data/exam-ss.js",
   "data/paper.js",
   "core.js",
+  "rotation.js",
   "recorder.js",
   "coach.js",
   "vocab-view.js",
@@ -22,7 +25,10 @@ const scripts = [
   "home-view.js",
 ];
 const boot = `window.A1.load();\nwindow.A1.tts.ensureVoices();\nwindow.addEventListener("hashchange", window.A1.render);\nwindow.A1.render();`;
-const js = scripts.map((f) => `// ---- ${f}\n${read(f)}`).join("\n").concat("\n", boot).replace(/<\/script/gi, "<\\/script");
+const extra = Object.entries(banks).map(([key,list]) =>
+  "window.A1_EXAM_HL." + key + ".push(..." + JSON.stringify(list) + ");").join("\n")
+  + "\nwindow.A1_PAPERS = [window.A1_PAPER, ..." + JSON.stringify(papers) + "];";
+const js = scripts.map((f) => `// ---- ${f}\n${read(f)}`).join("\n").concat("\n", extra, "\n", boot).replace(/<\/script/gi, "<\\/script");
 const body = read("template.html").replace("/*CSS*/", () => read("styles.css")).replace("/*JS*/", () => js);
 
 // Everything before <header> is head content (title, icon, fonts, styles); the rest is body.

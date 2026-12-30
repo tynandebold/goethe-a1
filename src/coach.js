@@ -24,7 +24,22 @@
     return result;
   }
 
+  function usageLine(data) {
+    const dollars = n => "$" + (n / 1000000).toFixed(4);
+    return data.month + " UTC · " + dollars(data.spent) + " estimated of $2.00 · " +
+      data.checks + " checks · " + data.input + " input / " + data.output + " output tokens" +
+      (data.held ? " · " + dollars(data.held) + " reserved for pending or unconfirmed checks" : "");
+  }
+
   function settings() {
+    const meter = h("p", {class:"small",role:"status"}, "Coach limit · $2 per calendar month (UTC)");
+    const refresh = button("Check usage", async () => {
+      refresh.disabled = true;
+      try { meter.textContent = usageLine(await request("usage", {})); }
+      catch (e) { meter.textContent = e.message; }
+      finally { refresh.disabled = !connection(); }
+    });
+    refresh.disabled = !connection();
     const url = h("input", { type: "url", placeholder: "https://goethe-a1-coach.…workers.dev", autocomplete: "off" });
     url.value = connection()?.url || "";
     const code = h("input", { type: "password", placeholder: "coach_…", autocomplete: "off" });
@@ -36,14 +51,19 @@
       status.textContent = "Checking access…";
       try {
         sessionStorage.removeItem(key);
-        if (!(await request("check", {}, config)).ready) throw Error("Worker not ready.");
+        const result = await request("check", {}, config);
+        if (!result.ready) throw Error("Worker not ready.");
         sessionStorage.setItem(key, JSON.stringify(config));
+        refresh.disabled = false;
+        if (result.usage) meter.textContent = usageLine(result.usage);
         status.textContent = "Connected in this tab";
       } catch (e) { status.textContent = e.message; }
       finally { connect.disabled = disconnect.disabled = false; }
     });
     const disconnect = button("Disconnect", () => {
       sessionStorage.removeItem(key);
+      refresh.disabled = true;
+      meter.textContent = "Coach limit · $2 per calendar month (UTC)";
       code.value = url.value = "";
       status.textContent = "Disconnected";
     });
@@ -60,6 +80,8 @@
       h("a", { href: "https://github.com/tynandebold/goethe-a1/blob/main/worker/README.md", target: "_blank", rel: "noopener" }, "Set up your Worker ↗"),
       h("div", { class: "grid-2" }, h("label", { class: "field" }, "Worker URL", url), h("label", { class: "field" }, "Coach access code", code)),
       h("div", { class: "row" }, connect, disconnect), status,
+      h("div", {class:"row-between"}, meter, refresh),
+      note("Each check reserves its maximum cost first. Saved matches are reused for free. Usage covers this Worker from the budget update onward."),
       h("details", null, h("summary", null, "Last 30 practice checks"),
         note("Answers and feedback are included in backups. Clear exam responses separately in exam history."), history,
         button("Clear practice feedback", () => {
@@ -148,25 +170,32 @@
       status.textContent = "Checking your answer…";
       try {
         const criteria = rows.map(([text]) => text);
-        const result = await request("grade", { kind, task, criteria, answer });
+        const signature = JSON.stringify([kind,task,rows]);
+        const s = getState();
+        const cached = [...(s.coachHistory || []), ...s.mocks.flatMap(m => Object.values(m.ai || {}))]
+          .find(record => record.signature === signature && record.answer === answer);
+        const result = cached || await request("grade", { kind, task, criteria, answer });
         if (!root.isConnected || (exam && !exam.review)) return;
         if (result.rows?.length !== rows.length) throw Error("Incomplete grading. Retry.");
         const scored = rows.map(([criterion, max, unseen], i) => {
+          if (cached) return cached.rows[i];
           const { credit, reason } = result.rows[i];
           const factor = { full: 1, partial: 0.5, none: 0 }[credit];
           if (!Number.isFinite(factor)) throw Error("Invalid score. Retry.");
           return { criterion, max, points: unseen ? 0 : max * factor, reason: unseen ? "Unseen at hand-in" : reason };
         });
         const sum = key => scored.reduce((n, row) => n + row[key], 0);
-        const record = { at: Date.now(), kind, answer, rows: scored, points: sum("points"), max: sum("max"),
+        const record = { at: Date.now(), signature, kind, answer, rows: scored, points: sum("points"), max: sum("max"),
           corrections: result.corrections, example: result.example, next: result.next };
         add(clear(output), previous ? h("details", null, h("summary", null, "Previous · " + label(previous)), feedback(previous)) : null, feedback(record));
         status.textContent = previous ? "Compared · " + label(previous) + " → " + label(record) : "Estimate only · self-score unchanged";
+        if (cached) status.textContent += " · Reused saved feedback (no charge)";
+        else if (result.usage) add(output, note(usageLine(result.usage)));
         if (original) {
           (exam.ai ??= {})[kind] = record;
           original = false;
           update();
-        } else {
+        } else if (!cached) {
           const history = (getState().coachHistory ??= []);
           history.push(record);
           if (history.length > 30) history.shift();

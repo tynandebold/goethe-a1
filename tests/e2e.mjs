@@ -490,7 +490,8 @@ async function answerCurrentHoeren(teil) {
     const txt = document.querySelector("main").innerText;
     const it = d.find((x) => (teil === 2 ? txt.includes(x.statement) : txt.includes(x.intro) && x.options.every((o) => txt.includes(o))));
 
-    return it ? (teil === 2 ? (it.answer ? 0 : 1) : it.answer) : null;
+    return it ? (teil === 2 ? (it.answer ? 0 : 1) :
+      [...document.querySelectorAll("main .choice")].findIndex(b=>b.lastChild.textContent===it.options[it.answer])) : null;
   }, teil);
 }
 
@@ -526,7 +527,7 @@ await test("hoeren practice", async () => {
   }
 
   await nav("hoeren");
-  check("Hören index shows progress", (await page.locator(".chip", { hasText: "1/18 done · 1 right" }).count()) === 1, await page.locator(".chip").first().innerText());
+  check("Hören index shows progress", (await page.locator(".chip", { hasText: "1/120 done · 1 right" }).count()) === 1, await page.locator(".chip").first().innerText());
 });
 
 // ---------- Lesen ----------
@@ -540,7 +541,7 @@ await test("lesen practice", async () => {
       const txt = document.querySelector("main").innerText;
 
       if (teil === 1) {
-        const it = d.find((x) => txt.includes(x.statements[0].s));
+        const it = d.find((x) => document.querySelector("main .doc").textContent === x.text);
 
         return it.statements.slice().sort((a,b)=>txt.indexOf(a.s)-txt.indexOf(b.s)).map((s) => (s.answer ? 0 : 1));
       }
@@ -548,7 +549,7 @@ await test("lesen practice", async () => {
       if (teil === 2) {
         const it = d.find((x) => txt.includes(x.situation));
 
-        return [it.answer === "a" ? 0 : 1];
+        return [[...document.querySelectorAll("main .ad-title")].findIndex(el=>el.textContent===it[it.answer].title)];
       }
 
       const it = d.find((x) => txt.includes(x.statement) && txt.replace(/\s/g, "").includes(x.sign.replace(/\s/g, "")));
@@ -692,7 +693,7 @@ await test("mock exam perfect run", async () => {
 
       const it = d.hoeren1.concat(d.hoeren3).find((x) => txt.includes(x.intro) && x.options.every((o) => txt.includes(o)));
 
-      return it ? it.answer : -1;
+      return it ? [...el.querySelectorAll(".choice")].findIndex(b=>b.lastChild.textContent===it.options[it.answer]) : -1;
     });
   });
 
@@ -710,15 +711,15 @@ await test("mock exam perfect run", async () => {
 
     return [...document.querySelectorAll(".panel.stack-sm")].map((el) => {
       const txt = el.innerText;
-      const t1 = d.lesen1.find((x) => txt.includes(x.statements[0].s));
+      const t1 = d.lesen1.find((x) => el.querySelector(".doc")?.textContent === x.text);
 
       if (t1) return t1.statements.slice().sort((a,b)=>txt.indexOf(a.s)-txt.indexOf(b.s)).map((s) => (s.answer ? 0 : 1));
 
       const t2 = d.lesen2.find((x) => txt.includes(x.situation));
 
-      if (t2) return [t2.answer === "a" ? 0 : 1];
+      if (t2) return [[...el.querySelectorAll(".ad-title")].findIndex(ad=>ad.textContent===t2[t2.answer].title)];
 
-      const t3 = d.lesen3.find((x) => txt.includes(x.statement));
+      const t3 = d.lesen3.find((x) => txt.includes(x.statement) && el.querySelector(".sign")?.textContent === x.sign);
 
       return [t3.answer ? 0 : 1];
     });

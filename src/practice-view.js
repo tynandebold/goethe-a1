@@ -2,6 +2,7 @@
 (function () {
   const { h, add, clear, shuffle, pick, getState, save, recordSkill, markTask, route, tts, speakButton, items } = window.A1;
 
+  const { rotation } = window.A1;
   const HL = () => window.A1_EXAM_HL || {};
   const SS = () => window.A1_EXAM_SS || {};
 
@@ -42,7 +43,8 @@
 
   // Runs items one by one with a Next button.
   function session(main, { skill, title, list, render, back }) {
-    const queue = prioritize(list);
+    const rotating = skill === "hoeren" || skill === "lesen";
+    const queue = rotating ? list.slice() : prioritize(list);
     let i = 0;
     let right = 0;
     let total = 0;
@@ -51,12 +53,18 @@
       tts.stop();
 
       if (i >= queue.length) {
-        add(clear(main), h("div", { class: "panel stack" }, h("span", { class: "label" }, title), h("h2", null, "You have worked through every task here"), h("p", null, `Score this session: ${right}/${total}. Items come back in order of unseen, then missed.`), h("div", { class: "row" }, h("button", { class: "primary", onclick: back }, "Back"))));
+        add(clear(main), h("div", { class: "panel stack" }, h("span", { class: "label" }, title), h("h2", null, "You have worked through every task here"), h("p", null, `Score this session: ${right}/${total}. Fresh tasks and missed items get priority.`), h("div", { class: "row" }, h("button", { class: "primary", onclick: back }, "Back"))));
 
         return;
       }
 
-      const item = queue[i];
+      if (rotating) {
+        const chosen = rotation.pick(queue.slice(i))[0];
+        const j = queue.indexOf(chosen);
+        [queue[i],queue[j]] = [chosen,queue[i]];
+        rotation.show(chosen);
+      }
+      const item = rotating ? rotation.prepare(queue[i]) : queue[i];
       (getState().exposed ??= {})[item.id] = true;
       save();
       const nextBtn = h("button", { class: "primary", hidden: true, onclick: () => { i += 1; show(); } }, "Next task →");
@@ -130,9 +138,9 @@
     const back = () => renderHoeren(main);
     const tip = tts.supported() ? null : h("div", { class: "feedback bad" }, "This browser has no speech output. Open the app in Chrome, Safari or Edge for listening practice.");
     const parts = [
-      { title: "Teil 1 · Short conversations", desc: "6 in the exam. Heard twice. Pick a, b or c.", meta: progressLine(d.hoeren1 || []), open: () => session(main, { skill: "hoeren", title: "Hören Teil 1", list: d.hoeren1, render: (it, o) => items.hoeren(it, 1, o), back }) },
-      { title: "Teil 2 · Announcements", desc: "4 in the exam. Heard ONCE. Richtig or Falsch.", meta: progressLine(d.hoeren2 || []), open: () => session(main, { skill: "hoeren", title: "Hören Teil 2", list: d.hoeren2, render: (it, o) => items.hoeren(it, 2, o), back }) },
-      { title: "Teil 3 · Phone messages", desc: "5 in the exam. Heard twice. Pick a, b or c.", meta: progressLine(d.hoeren3 || []), open: () => session(main, { skill: "hoeren", title: "Hören Teil 3", list: d.hoeren3, render: (it, o) => items.hoeren(it, 3, o), back }) },
+      { title: "Teil 1 · Short conversations", desc: "6 in the exam. Heard twice. Pick a, b or c.", meta: progressLine(d.hoeren1 || []) + " · " + rotation.count(d.hoeren1), open: () => session(main, { skill: "hoeren", title: "Hören Teil 1", list: d.hoeren1, render: (it, o) => items.hoeren(it, 1, o), back }) },
+      { title: "Teil 2 · Announcements", desc: "4 in the exam. Heard ONCE. Richtig or Falsch.", meta: progressLine(d.hoeren2 || []) + " · " + rotation.count(d.hoeren2), open: () => session(main, { skill: "hoeren", title: "Hören Teil 2", list: d.hoeren2, render: (it, o) => items.hoeren(it, 2, o), back }) },
+      { title: "Teil 3 · Phone messages", desc: "5 in the exam. Heard twice. Pick a, b or c.", meta: progressLine(d.hoeren3 || []) + " · " + rotation.count(d.hoeren3), open: () => session(main, { skill: "hoeren", title: "Hören Teil 3", list: d.hoeren3, render: (it, o) => items.hoeren(it, 3, o), back }) },
     ];
 
     add(clear(main), 
@@ -140,6 +148,7 @@
         "div",
         { class: "stack-lg" },
         header("Hören · 15 points · about 20 minutes", "Listening", "Read the question before you press play, so you know what to listen for. Wrong options are usually mentioned in the audio too: listen for the change (\"Nein, nicht um neun, um zehn\")."),
+        h("b", null, rotation.summary("hoeren")),
         tip,
         officialListening(),
         partList(main, parts),
@@ -153,9 +162,9 @@
     const d = HL();
     const back = () => renderLesen(main);
     const parts = [
-      { title: "Teil 1 · Emails and notes", desc: "2 texts, 5 statements. Richtig or Falsch.", meta: progressLine(d.lesen1 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 1", list: d.lesen1, render: (it, o) => items.lesen({...it,statements:shuffle(it.statements)}, 1, o), back }) },
-      { title: "Teil 2 · Ads and websites", desc: "5 situations. Which ad fits, a or b?", meta: progressLine(d.lesen2 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 2", list: d.lesen2, render: (it, o) => items.lesen(it, 2, o), back }) },
-      { title: "Teil 3 · Signs and notices", desc: "5 signs. Richtig or Falsch.", meta: progressLine(d.lesen3 || []), open: () => session(main, { skill: "lesen", title: "Lesen Teil 3", list: d.lesen3, render: (it, o) => items.lesen(it, 3, o), back }) },
+      { title: "Teil 1 · Emails and notes", desc: "2 texts, 5 statements. Richtig or Falsch.", meta: progressLine(d.lesen1 || []) + " · " + rotation.count(d.lesen1), open: () => session(main, { skill: "lesen", title: "Lesen Teil 1", list: d.lesen1, render: (it, o) => items.lesen({...it,statements:shuffle(it.statements)}, 1, o), back }) },
+      { title: "Teil 2 · Ads and websites", desc: "5 situations. Which ad fits, a or b?", meta: progressLine(d.lesen2 || []) + " · " + rotation.count(d.lesen2), open: () => session(main, { skill: "lesen", title: "Lesen Teil 2", list: d.lesen2, render: (it, o) => items.lesen(it, 2, o), back }) },
+      { title: "Teil 3 · Signs and notices", desc: "5 signs. Richtig or Falsch.", meta: progressLine(d.lesen3 || []) + " · " + rotation.count(d.lesen3), open: () => session(main, { skill: "lesen", title: "Lesen Teil 3", list: d.lesen3, render: (it, o) => items.lesen(it, 3, o), back }) },
     ];
 
     add(clear(main), 
@@ -163,6 +172,7 @@
         "div",
         { class: "stack-lg" },
         header("Lesen · 15 points · 25 minutes", "Reading", "You don't need every word. Read the statement first, find the matching sentence, then compare details: days, times, who does what. Watch for nicht, kein, nur, schon, noch."),
+        h("b", null, rotation.summary("lesen")),
         partList(main, parts)
       )
     );

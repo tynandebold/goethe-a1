@@ -126,11 +126,11 @@
     return { el, unlock };
   }
 
-  function transcript(lines, en) {
+  function transcript(lines, en, label) {
     return h(
       "details",
       { class: "transcript" },
-      h("summary", null, "Transcript & translation"),
+      h("summary", null, label || "Transcript & translation"),
       h(
         "div",
         { class: "stack-sm", style: { marginTop: "10px" } },
@@ -140,8 +140,8 @@
     );
   }
 
-  function practiceFooter(el, lines, en, extra) {
-    add(el, h("div", { class: "stack-sm" }, extra || null, lines ? transcript(lines, en) : en ? h("div", { class: "muted small" }, en) : null));
+  function practiceFooter(el, lines, en, extra, label) {
+    add(el, h("div", { class: "stack-sm" }, extra || null, lines ? transcript(lines, en, label) : en ? h("div", { class: "muted small" }, en) : null));
   }
 
   // ---------- Hören ----------
@@ -167,12 +167,12 @@
 
     if (q.answered()) {
       p.unlock();
-      practiceFooter(after,lines,item.en);
+      practiceFooter(after, lines, item.en, null, item.family ? "Transcript & listening tip" : null);
     }
 
     function done(ok) {
       p.unlock();
-      practiceFooter(after, lines, item.en);
+      practiceFooter(after, lines, item.en, null, item.family ? "Transcript & listening tip" : null);
 
       if (opts.onAnswer) opts.onAnswer(ok);
     }
@@ -187,7 +187,7 @@
       reveal: () => {
         q.reveal();
         p.unlock();
-        practiceFooter(after, lines, item.en);
+        practiceFooter(after, lines, item.en, null, item.family ? "Transcript & listening tip" : null);
       },
     };
   }

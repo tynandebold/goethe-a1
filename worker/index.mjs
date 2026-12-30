@@ -1,3 +1,5 @@
+import { budget } from "./budget.mjs";
+export { Budget } from "./budget.mjs";
 // Single-user Worker. No request bodies, secrets or responses are logged.
 const origin = "https://tynandebold.com";
 const headers = {
@@ -22,7 +24,7 @@ const system = [
   "Use each criterion key exactly once. Give even missing answers a short reason. Cite short evidence in English with German quotes. Full for clear fulfilment even with minor errors, partial for incomplete or hard to understand, none for absent or unrelated. Do not award points for copying prompts.",
   "Writing: expect about 30 words. Judge each requested point independently, then greeting/closing/register. Do not impose a hard word count. Check register only in the answer, never infer formal address from the prompt. No explicit du or Sie is required if the wording is neutral. Never invent quotes or pronouns.",
   "Speaking: judge only the learner's transcript in prompt order. Never claim to assess pronunciation or fluency. Do not credit partner speech. Mark missing responses none. Flag possible transcription errors.",
-  "Give zero to 3 important corrections quoting an exact substring of the answer as original, better German and a short English reason. Provide a natural A1 German example and one short next step in English. Avoid repeating private details.",
+  "Keep each reason under 18 words. Give zero to 2 important corrections quoting an exact substring of the answer as original, better German and a short English reason. Provide a natural A1 German example and one short next step in English. Avoid repeating private details.",
 ].join(" ");
 const valid = (s, max) => typeof s === "string" && s.trim().length > 0 && s.length <= max;
 
@@ -30,16 +32,17 @@ async function handle(request, env) {
   if (request.headers.get("Origin") !== origin) return error("Origin denied", 403);
   if (request.method === "OPTIONS") return new Response(null, { headers, status: 204 });
   if (request.method !== "POST") return error("POST required", 405);
-  if (!env.ANTHROPIC_API_KEY || !valid(env.COACH_TOKEN, 128) || env.COACH_TOKEN.length < 32 || !env.AI || !env.LIMIT)
+  if (!env.ANTHROPIC_API_KEY || !valid(env.COACH_TOKEN, 128) || env.COACH_TOKEN.length < 32 || !env.AI || !env.LIMIT || !env.BUDGET)
     return error("Worker setup incomplete. Check secrets and bindings.", 503);
   if (request.headers.get("Authorization") !== "Bearer " + env.COACH_TOKEN) return error("Check the coach access code.", 401);
   if (!(await env.LIMIT.limit({ key: "coach" })).success) return error("Please wait a minute before trying again.", 429);
   const path = new URL(request.url).pathname;
   const auth = { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" };
   const model = "claude-haiku-4-5";
+  if (path === "/usage") return reply(await budget(env, { op: "read" }));
   if (path === "/check") {
     const res = await fetch("https://api.anthropic.com/v1/models/" + model, { headers: auth });
-    return res.ok ? reply({ ready: true }) : error("Check your Anthropic key and Haiku access.", 502);
+    return res.ok ? reply({ ready: true, usage: await budget(env, { op: "read" }) }) : error("Check your Anthropic key and Haiku access.", 502);
   }
   if (!["/transcribe", "/grade"].includes(path)) return error("Unknown operation", 404);
   if (!request.headers.get("Content-Type")?.startsWith("application/json")) return error("JSON required", 415);
@@ -61,15 +64,23 @@ async function handle(request, env) {
     || (kind === "writing" && criteria.length !== 4)) return error("Check the task and answer length.");
   const keys = criteria.map((_, i) => "criterion_" + (i + 1));
   const prompts = Object.fromEntries(keys.map((key, i) => [key, criteria[i]]));
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST", headers: { ...auth, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, system, max_tokens: 2000,
+  const max_tokens = criteria.length > 7 ? 1600 : 1200;
+  const payload = JSON.stringify({ model, system, max_tokens,
       messages: [{ role: "user", content: JSON.stringify({ kind, task, criteria: prompts, answer }) }],
       output_config: { format: { type: "json_schema", schema: schemaFor(keys) } },
-    }),
+    });
+  // Reserve a conservative upper bound: a token per UTF-8 byte, 4096 extra for
+  // provider framing, and the complete output allowance. Never retry automatically.
+  const amount = new TextEncoder().encode(payload).length + 4096 + 5 * max_tokens;
+  const ticket = await budget(env, { op: "reserve", amount });
+  if (!ticket) return error("Monthly $2 coach budget reached or too little left for this check. Use self-assessment until next month (UTC).", 402);
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: payload,
   });
+  // If the provider doesn't return metering, keep the full reservation.
   if (!res.ok) return error(res.status === 429 ? "Claude is busy. Retry later." : "Grading unavailable. Check Anthropic billing, credits and key.", 502);
   const result = await res.json();
+  const usage = await budget(env, { op: "settle", ticket, usage: result.usage });
   if (result.stop_reason !== "end_turn") return error("Incomplete assessment. Try a shorter answer.", 502);
   const grade = JSON.parse(result.content[0].text);
   grade.rows = keys.map(key => grade.rows?.[key]);
@@ -80,7 +91,7 @@ async function handle(request, env) {
   const source = normalize(answer);
   grade.corrections = grade.corrections.filter(c => valid(c?.original, 1500) && source.includes(normalize(c.original))
     && valid(c.better, 1500) && valid(c.why, 1500)).slice(0, 3);
-  return reply(grade);
+  return reply({ ...grade, usage });
 }
 
 export default {

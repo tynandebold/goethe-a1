@@ -12,12 +12,14 @@ Start any block. Use Pause or leave the block to save your remaining time. Resum
 
 [Set up the personal Cloudflare Worker](worker/README.md) to check writing and speaking in practice and after submitting a mock exam. Review German transcripts before grading. AI estimates never replace existing scores.
 
+There are 300 listening and 250 reading tasks in practice. Some use variations on a scenario with different details. The app spaces related items out and remembers exposure dates and counts locally. Practice targets 16 fresh tasks, three misses and one older success per 20 draws when available. It avoids correct items for seven days when alternatives exist. Mixed mocks prioritize unseen material. Multiple-choice and ad positions vary while resumed drafts keep their original order.
+
 ## Studying
 
 - Open [the deployed app](https://tynandebold.com/goethe-a1/) or open `dist/index.html` in Chrome or Safari. Install a German speech voice for listening. The three official recordings in Hören stream from Goethe's media host and need internet access.
 - In Settings, test each German voice separately or play a dialogue. Automatic chooses from available voices. If a selected voice is missing or fails, playback stops with a warning. Retry or select a different voice.
 - Guided practice lets you review one section at a time. Timed exams run listening for 20 minutes, reading and writing together for 45 minutes, and speaking for up to 15 minutes. Keep the exam visible and the device awake. Leaving an unfinished attempt discards it.
-- Timed mode offers one reserved paper and a mixed bank. Opening the reserved paper marks it as exposed. Repeats and history use the IDs recorded since the update. Older scores retain their saved totals.
+- Timed mode offers six reserved papers and a mixed bank. The selector defaults to the first unopened paper. Starting one marks it as exposed. Repeats and history use the IDs recorded since the update. Older scores retain their saved totals.
 - Scores are estimates. Speaking and the short message require self-assessment. Check performance with a partner and fresh [official papers](https://www.goethe.de/ins/de/de/prf/gzsd1/ueb.html). See [Goethe's rules](https://www.goethe.de/pro/relaunch/prf/be/Durchfuehrungsbestimmungen_A1_Start_Deutsch_1.pdf) for scoring and administration.
 - The vocabulary page links matched entries to the [Goethe A1 word list](https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf). The deck also includes supplementary words. The page references are a partial crosswalk.
 
@@ -29,6 +31,6 @@ Use **Guide → Backup → Download backup** before switching devices or clearin
 
 ## Development
 
-Edit `src/`, then run `node build.mjs` to regenerate both files in `dist/`. The GitHub Pages workflow builds from source on pushes to main. The question banks live under `src/data/`, including the separate timed paper in `paper.js`.
+Edit `src/`, then run `node build.mjs` to regenerate both files in `dist/`. The GitHub Pages workflow builds from source on pushes to main. The question banks live under `src/data/`, including the original paper in `paper.js` and five more in `reserved.mjs`. The build expands fixed scenarios in `extra.mjs` into static content.
 
 Install the development dependencies and Chrome, then run `npm test`. The browser suite covers normal practice and a guided exam. The daily suite tests all five blocks with a virtual clock. The regression suite checks a legacy storage fixture, every listening and reading answer, timed sections with an accelerated clock, audio errors, simulated recording, history and backup. It never uses a live browser profile. Verify pronunciation, microphone quality and streaming manually on your exam practice device.

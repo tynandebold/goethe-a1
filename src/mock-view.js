@@ -17,12 +17,15 @@
   const exposed = id => Boolean(getState().exposed?.[id] || getState().seen[id] !== undefined);
 
   function buildExam(reserve = false) {
-    const hl = reserve ? window.A1_PAPER : window.A1_EXAM_HL;
-    const ss = reserve ? window.A1_PAPER : window.A1_EXAM_SS;
+    const paper = reserve && window.A1_PAPERS[Number(reserve)-1];
+    const hl = paper || window.A1_EXAM_HL;
+    const ss = paper || window.A1_EXAM_SS;
+    const families = new Set();
+    const select = (pool,n) => window.A1.rotation.pick(pool,n,true,families);
     const draw = (pool,n) => shuffle(pool).sort((a,b) => Number(exposed(a.id))-Number(exposed(b.id))).slice(0,n);
-    const group = (pool,n,teil) => draw(pool,n).map(it => ({it,teil}));
+    const group = (pool,n,teil) => select(pool,n).map(item => ({it:window.A1.rotation.prepare(item),teil}));
     const letters = shuffle([2,3]).map(n => {
-      const [it] = draw(hl.lesen1.filter(x=>x.statements.length===n),1);
+      const [it] = select(hl.lesen1.filter(x=>x.statements.length===n),1);
       return {it:{...it, statements:shuffle(it.statements)},teil:1};
     });
     return {
@@ -35,7 +38,7 @@
 
   function start(main,strict,reserve=false) {
     const exam = buildExam(reserve);
-    const result = {at:Date.now(), mode:strict ? "Timed" : "Guided", reserve, ids:[], repeated:0, review:[]};
+    const result = {at:Date.now(), mode:strict ? "Timed" : "Guided", reserve:Boolean(reserve), paper: Number(reserve), ids:[], repeated:0, review:[]};
     let active = true;
     let stage = 0;
     let clock;
@@ -59,7 +62,7 @@
       for (const it of list) {
         if (exposed(it.id)) result.repeated++;
         result.ids.push(it.id);
-        seen[it.id] = true;
+        window.A1.rotation.show(it, true);
       }
       save();
     }
@@ -121,7 +124,8 @@
     function evaluate(key,next) {
       const {rows,root} = sections[key];
       result[key] = rows.reduce((sum,{it,r}) => {
-        result.review.push({id:it.id,answers:r.answers(),points:r.score(),max:r.max});
+        getState().seen[it.id] = Number(r.score() === r.max);
+        result.review.push({id:it.id,swapped:it.swapped,answers:r.answers(),points:r.score(),max:r.max});
         r.reveal();
         return sum+r.score();
       },0);
@@ -290,12 +294,13 @@
   function review(entry,recording) {
     if (!entry.review) return note("No saved responses");
     const detail=h("details",null,h("summary",null,"Review answers"));
-    const sources = [...Object.values(window.A1_EXAM_HL), ...Object.values(window.A1_PAPER),
+    const sources = [...Object.values(window.A1_EXAM_HL), ...window.A1_PAPERS.flatMap(p=>Object.values(p)),
       window.A1_EXAM_SS.schreiben1, window.A1_EXAM_SS.schreiben2].flat();
     const missed = entry.review.filter(row=>row.points<row.max);
     add(detail,note(missed.length+" tasks below full marks · shown first"));
     for (const row of [...missed,...entry.review.filter(row=>row.points===row.max)]) {
-      const item=sources.find(x=>x.id===row.id);
+      const original=sources.find(x=>x.id===row.id);
+      const item=row.swapped && original ? {...original,a:original.b,b:original.a} : original;
       if (!item) continue;
       const script=Array.isArray(item.script)?item.script.map(x=>x.text).join(" "):item.script;
       const info=item.text || script || item.sign || item.task || item.situation;
@@ -362,9 +367,13 @@
 
   function renderIntro(main) {
     const mocks=getState().mocks;
-    const used=window.A1_PAPER.hoeren1.some(it=>exposed(it.id));
+    const used=window.A1_PAPERS.map(p=>p.hoeren1.some(it=>exposed(it.id)));
+    const first = Math.max(0,used.indexOf(false));
+    const picker=h("select",{"aria-label":"Reserved exam paper", onchange:()=>{
+      timed.textContent=used[picker.selectedIndex]?"Start timed retake":"Start timed exam";
+    }},used.map((seen,i)=>h("option",{value:i+1,selected:i===first},"Paper "+(i+1)+(seen?" · opened":" · unseen"))));
     const status=h("p",{role:"status"});
-    const timed=button(used?"Start timed retake":"Start timed exam",()=>start(main,true,true));
+    const timed=button(used[first]?"Start timed retake":"Start timed exam",()=>start(main,true,Number(picker.value)));
     const mixed=button("Timed · mixed bank",()=>start(main,true),"ghost");
     timed.disabled=mixed.disabled=true;
     const check=button("▶ Check both voices",async e=>{
@@ -380,7 +389,7 @@
     },"ghost");
     show(main,h("h1",null,"Full mock exam"),note("65 written minutes and about 15 minutes speaking. Self-rated estimate. Complete all four parts and reach 60/100. Rounded raw scores × 1.66, then round the total."),
       box(heading("Timed exam"),note("20 minutes of continuous audio, then 45 minutes for reading and writing in either order. Sections close automatically. Feedback follows speaking. Leaving loses the attempt."),
-        note(used?"The reserved paper has been opened. A retake uses familiar material.":"One reserved paper, excluded from drills. Mixed exams prioritize unseen practice items."),
+        note(used.filter(x=>!x).length+" of 6 reserved papers unseen. Opening a paper marks it as used. Mixed exams draw from practice."), picker,
         check,status,h("div",{class:"row"},timed,mixed)),
       box(heading("Guided practice"),note("Control playback and review each section. Overtime is recorded. Completed responses including your message stay in this browser until cleared."),
         button("Start mock exam",()=>start(main,false))),
@@ -389,7 +398,7 @@
       mocks.length ? [heading("Your results"),note("Earlier scores are preserved as recorded. Section scores are raw out of 15."),
         h("div",{class:"scroll-x"},h("table",{class:"data"},h("tr",null,["Date","Total","Mode",...Object.values(parts)].map(x=>h("th",null,x))),
           mocks.slice().reverse().map(m=>h("tr",null,h("td",null,new Date(m.at).toLocaleDateString("de-DE")),h("td",null,h("b",null,m.total+"/100")),
-            h("td",null,(m.mode||"Legacy")+(m.overtime?" · overtime":"")+(m.audioIssue?" · audio issue":"")),
+            h("td",null,(m.mode||"Legacy")+(m.reserve?" · Paper "+(m.paper||1):"")+(m.overtime?" · overtime":"")+(m.audioIssue?" · audio issue":"")),
             Object.keys(parts).map(k=>h("td",null,m[k]??"—")))))),
         mocks.slice().reverse().filter(m=>m.review).map(m=>box(note(new Date(m.at).toLocaleString("de-DE")+" · "+m.mode+" · "+m.repeated+" repeats"),review(m)))] : null);
   }

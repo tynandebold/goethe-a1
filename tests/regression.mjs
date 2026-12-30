@@ -20,7 +20,7 @@ try {
     const data = req.postDataJSON();
     const path = new URL(req.url()).pathname;
     calls.push(path);
-    const json = path === "/check" ? { ready:true } : path === "/transcribe" ? { text:"Ich bin Alex." } : {
+    const json = path === "/check" ? { ready:true, usage:{month:"2026-12",spent:5000,held:0,checks:1,input:1000,output:800} } : path === "/transcribe" ? { text:"Ich bin Alex." } : {
       rows:data.criteria.map(() => ({credit:data.answer.includes("retry") ? "partial" : "full", reason:"Clearly answered."})),
       example:"Guten Tag!", corrections:[{original:"<i>hi</i>",better:"Hallo",why:"Greeting"}], next:"Review verbs.",
     };
@@ -51,7 +51,7 @@ try {
   assert.match(await page.locator(".readout").first().innerText(),/^70/);
   const probe=await page.evaluate(()=>{
     const {mock,items,getState,skillOfTheDay}=A1;
-    for (const pool of [A1_EXAM_HL,A1_PAPER]) {
+    for (const pool of [A1_EXAM_HL,...A1_PAPERS]) {
       for (const skill of ["hoeren","lesen"]) for (const teil of [1,2,3]) {
         for (const item of pool[skill+teil]) {
           const r=items[skill](item,teil,{exam:true});
@@ -61,8 +61,10 @@ try {
           keys.forEach((value,i)=>{
             const index=typeof value==="boolean" ? Number(!value) : typeof value==="number" ? value : Number(value==="b");
             const buttons=groups[i].querySelectorAll("button");
-            buttons[(index+1)%buttons.length].click();
-            if(r.score()!==i) throw Error(item.id+" incorrect choice awarded");
+            for(let j=0;j<buttons.length;j++) if(j!==index) {
+              buttons[j].click();
+              if(r.score()!==i) throw Error(item.id+" incorrect choice awarded");
+            }
             buttons[index].click();
           });
           r.reveal();
@@ -91,14 +93,21 @@ try {
       if(pattern.length!==5 || exam.hoeren.length!==15) throw Error("Wrong task count");
       patterns.add(pattern);
     }
-    const checks=[...A1_EXAM_SS.schreiben2,...A1_PAPER.schreiben2].filter(x=>items.autoChecks(x,x.sample).some(y=>!y.ok)).map(x=>x.id);
+    const checks=[...A1_EXAM_SS.schreiben2,...A1_PAPERS.flatMap(p=>p.schreiben2)].filter(x=>items.autoChecks(x,x.sample).some(y=>!y.ok)).map(x=>x.id);
     const date={label:"Datum",answer:["9.8."]};
     const forms=[items.formMatches("9.08",date),items.formMatches("09.09",date),items.formMatches("1234",{label:"PLZ",answer:["01234"]})];
     const formal=items.autoChecks({formal:true},"Hallo Lena, wann kommst du?");
     const informal=items.autoChecks({formal:false},"Liebe Lena, kommen Sie mit?");
     const ids=A1_VOCAB.map(w=>w.id);
     const bank=Object.values(A1_EXAM_HL).flat();
-    const paper=Object.values(A1_PAPER).flat();
+    for (const [i,paper] of A1_PAPERS.entries()) {
+      const exam=mock.buildExam(i+1);
+      const ids=new Set(Object.values(paper).flat().map(x=>x.id));
+      for (const x of [...exam.hoeren,...exam.lesen]) if(!ids.has(x.it.id)) throw Error("Cross-paper leak");
+      if(exam.form.id!==paper.schreiben1[0].id || exam.message.id!==paper.schreiben2[0].id) throw Error("Wrong writing paper");
+      if(exam.themes.some(t=>!paper.sprechen2.includes(t)) || exam.cards.some(c=>!paper.sprechen3.includes(c))) throw Error("Wrong speaking paper");
+    }
+    const paper=A1_PAPERS.flatMap(p=>Object.values(p).flat());
     if (paper.some(x=>x.id && bank.some(y=>y.id===x.id))) throw Error("Reserved question leaked");
     for (const x of [...bank,...paper]) {
       if(x.options && !x.options[x.answer]) throw Error(x.id);
@@ -154,6 +163,7 @@ try {
   await password.fill(code);
   await click("Connect coach");
   await page.getByText("Connected in this tab").waitFor();
+  await page.getByText(/0.0050 estimated of/).waitFor();
   assert.ok(!JSON.stringify(await state()).includes(code));
   await page.reload();
   await page.getByText("Connected in this tab").waitFor();
@@ -229,6 +239,10 @@ try {
   await write.locator("textarea").fill("Meine Tasche ist rot. retry");
   await write.getByText("Check with AI").click();
   await write.getByText("Compared · 10/10 → 5/10").waitFor();
+  await write.getByText("Try again",{exact:true}).click();
+  await write.locator("textarea").fill("Meine Tasche ist grün.");
+  await write.getByText("Check with AI").click();
+  await write.getByText(/Reused saved feedback/).waitFor();
   await speak.locator("summary").click();
   page.once("dialog",d=>d.dismiss());
   await click("Send recording for transcription");
@@ -254,6 +268,10 @@ try {
   assert.equal((await state()).mocks[1].review,undefined);
   await page.reload();
   assert.deepEqual((await state()).mocks[0],old);
+  await button("Start timed exam").waitFor();
+  const picker = page.getByLabel("Reserved exam paper");
+  assert.equal(await picker.inputValue(),"2");
+  await picker.selectOption("1");
   await button("Start timed retake").waitFor();
   await page.selectOption("#section-picker","pruefung");
   await page.selectOption("#section-picker","heute");

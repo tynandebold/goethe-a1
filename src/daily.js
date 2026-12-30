@@ -92,6 +92,7 @@
               null,
               h("b", { class: "plan-title" }, b.name + " · " + b.minutes + " min"),
               h("div", { class: "muted small" }, b.goal),
+              ["hoeren","lesen"].includes(b.key) ? small(window.A1.rotation.summary(b.key)) : null,
               done ? small("Completed") : state ? h("b", { class: "mono small" }, format(state.left) + " left") : null,
             ),
             btn(done ? "Review" : state ? "Resume" : "Start", () => open(b), done ? "ghost" : "primary"),
@@ -347,7 +348,11 @@
     const s = getState();
     const seen = (s.exposed ??= {});
     const rank = (x) => (!seen[x.id] && s.seen[x.id] === undefined ? 0 : s.seen[x.id] === 0 ? 1 : 2);
-    const item = pool.find((x) => x.id === state[key]) || shuffle(pool).sort((a, b) => rank(a) - rank(b))[0];
+    const saved = pool.find(x => x.id === state[key]);
+    if (saved) return saved;
+    const rotating = /^(clip|text)/.test(key);
+    const item = rotating ? window.A1.rotation.pick(pool)[0] : shuffle(pool).sort((a, b) => rank(a) - rank(b))[0];
+    if (rotating) window.A1.rotation.show(item);
     state[key] = item.id;
     seen[item.id] = true;
     return item;
@@ -395,7 +400,8 @@
     const parts = [1, 2, 3];
     const pool = (teil) => window.A1_EXAM_HL[skill + teil];
     const feed = h("div", { class: "stack-lg" });
-    const root = h("div", { class: "stack" },
+    const remaining = small("");
+    const root = h("div", { class: "stack" }, remaining,
       small("Answer all questions in each set to get more until time runs out. You can scroll back to review answers."),
       notes(state, prompt), feed);
     // Keep the original three assignments and drafts intact for existing study days.
@@ -413,13 +419,14 @@
         const item = draw(round, prefix + teil, choices);
         ids.push(item.id);
         used.add(item.id);
-        let text = item;
+        let text = window.A1.rotation.prepare(item, round);
         if (skill === "lesen" && teil === 1) {
           round.order ??= shuffle(item.statements.map((_, i) => i));
           text = { ...item, statements: round.order.map((i) => item.statements[i]) };
         }
         tasks.push(activity(round, skill, item, teil, (o) => items[skill](text, teil, o), refresh));
       }
+      remaining.textContent = window.A1.rotation.summary(skill) + " in practice";
       complete = () => ids.every((id) => round[id]?.logged);
       add(feed, h("section", { class: "daily-set stack", "aria-label": "Set " + number },
         h("h2", null, "Set " + number), tasks));
