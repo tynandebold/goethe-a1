@@ -503,42 +503,56 @@
         },
         "ghost",
       );
+    const incoming = formal ? other.request : other.alt;
+    const number = {
+      Telefonnummer: "Meine Telefonnummer ist null eins zwei drei vier fünf sechs sieben acht neun.",
+      Hausnummer: "Meine Hausnummer ist zwölf.",
+      Postleitzahl: "Meine Postleitzahl ist eins null eins eins fünf.",
+    }[state.number];
+    const turns = [
+      ["1a · Introduce yourself · " + bank.sprechen1.keywords.join(", "), 1, bank.sprechen1.sample],
+      ["1b · Spell " + state.spell, 1, Array.from(state.spell, c => c === "ß" ? "ß" : c.toUpperCase()).join("-")],
+      ["1c · Say a fictional " + state.number, 1, number],
+      ["2a · Ask about " + theme.thema + " using „" + mine.word + "“ (" + register + ")", 2, mine.q],
+      ["2b · Answer your partner · " + partner.q, 1, partner.a],
+      ["3a · Make a polite request · " + request.label + " (" + register + ")", 2, formal ? request.request : request.alt],
+      ["3b · React to your partner · " + incoming, 1, formal ? other.response : other.altResponse || other.response],
+    ];
+    const heading = i => h("b", null, turns[i][0] + " · " + turns[i][1] + (turns[i][1] === 1 ? " point" : " points"));
     return [
-      small("Use " + register + " today. Speak before checking any sample. Twice a week, ask someone to change the questions."),
-      window.A1.coach.practice([
-        ["Introduce yourself · " + bank.sprechen1.keywords.join(", "), 1],
-        ["Spell " + state.spell, 1], ["Say a fictional " + state.number, 1],
-        ["Ask about " + theme.thema + " using " + mine.word + " (" + register + ")", 2],
-        ["Answer · " + partner.q, 1], ["Make a request · " + request.label + " (" + register + ")", 2],
-        ["React to " + (formal ? other.request : other.alt), 1],
-      ]),
+      small("Record your seven turns in order. Use " + register + " with your partner. Read the partner lines silently or play them before recording. Only say your own lines."),
+      window.A1.coach.practice(turns.map(([label, max]) => [label, max]), {
+        examples: turns.map(([label, , sample]) => label + "\n" + sample),
+        spell: state.spell,
+      }),
       panel(
         h("h2", null, "1 · Sich vorstellen"),
-        bank.sprechen1.keywords.join(" · "),
-        "Buchstabieren Sie bitte „" + state.spell + "“. Wie ist Ihre " + state.number + "?",
-        small("Use a made-up number for practice."),
+        heading(0), heading(1), heading(2),
+        h("p", {lang:"de"}, "Wie ist Ihre " + state.number + "?"),
+        small("Use invented details. Say each letter and each digit aloud."),
       ),
       panel(
         h("h2", null, "2 · " + theme.thema),
-        "Ask a question with „" + mine.word + "“. Then answer your partner.",
+        heading(3),
+        h("p", null, "Ask one question that fits the topic. Stop there. Your partner will ask you a different question."),
+        heading(4),
         hear("Hear question", partner.q),
+        h("p", null, "Give a short answer to the German question above. Your partner has a different card."),
       ),
       panel(
         h("h2", null, "3 · Eine Bitte"),
+        heading(5),
         h("div", { class: "emoji-card", role: "img", "aria-label": request.label }, request.icon),
-        "Make a request. Respond to your partner’s reply, then handle a new request.",
-        window.A1.practice.followUp(),
-        hear("Hear request", formal ? other.request : other.alt),
+        h("p", null, "Ask your partner for what you see or ask them to do something with it."),
+        heading(6),
+        hear("Hear request", incoming),
+        h("p", null, "Switch roles. Respond to this new request. You can agree, politely refuse or ask for clarification."),
       ),
-      h(
-        "details",
-        { class: "panel" },
+      h("details", { class: "panel stack-sm" },
         h("summary", null, "Compare after speaking"),
-        h("p", null, mine.q),
-        h("p", null, partner.q + " " + partner.a),
-        h("p", null, formal ? request.request : request.alt),
-        h("p", null, formal ? other.request + " " + other.response : other.alt + " Ja, gern."),
+        turns.map(([label, , sample]) => h("div", null, small(label), h("p", {lang:"de"}, sample))),
       ),
+      window.A1.practice.followUp(),
       notes(state, "One correction from your recording or partner"),
     ];
   }

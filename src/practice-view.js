@@ -272,7 +272,7 @@
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.coach.practice([["Introduce yourself · " + d.keywords.join(", "), 1], ["Spell a word", 1], ["Say a number", 1]]),
+        window.A1.coach.practice([["Introduce yourself · " + d.keywords.join(", "), 1], ["Spell a word", 1], ["Say a number", 1]], { examples: [d.sample, "M-I-L-L-E-R", "Meine Hausnummer ist zwölf."] }),
         header("Sprechen Teil 1 · 3 points", "Introduce yourself", "You get cards with seven keywords. Say one sentence for each. Then the examiner asks you to spell something and say a number. Be ready for a different spelling or number prompt."),
         h("div", { class: "grid-2" }, fields),
         h("div", { class: "panel stack-sm" }, h("div", { class: "row-between" }, h("span", { class: "label" }, "Your introduction"), speakButton(() => introText(profile) || d.sample)), out),
@@ -316,6 +316,7 @@
           "div",
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 2 · Your partner asks you"),
+          h("p", {lang:"de"}, partner.q),
           h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.q, { voice: "m" }) }, "▶ Hear the question"), null),
           h("p", { class: "small muted" }, "Answer out loud in a full sentence, then compare."),
           h("div", { class: "row" }, h("button", { onclick: (e) => { e.currentTarget.disabled = true; add(reveal, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Q: "), partner.q), h("div", null, h("b", null, "A: "), partner.a, " ", speakButton(partner.a)), h("div", { class: "small muted" }, partner.en)), rate()); } }, "Show sample answer")),
@@ -333,6 +334,7 @@
         h("button", { class: "ghost", onclick: (e) => { recordSkill("sprechen", false); markTask("sprechen"); e.currentTarget.parentElement.replaceWith(h("span", { class: "chip bad" }, "logged")); } }, "Not yet")
       );
 
+    step2();
     const firstReveal = h("div");
 
     add(clear(main), 
@@ -340,8 +342,8 @@
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.coach.practice([["Ask about " + theme.thema + " using " + mine.word, 2], ["Answer · " + partner.q, 1]]),
-        header("Sprechen Teil 2 · 6 points", "Ask and answer", "You draw a card with a topic and a word. Ask your partner a question that uses the word. Then answer your partner's question. Short is fine; a correct question is what scores."),
+        window.A1.coach.practice([["Ask about " + theme.thema + " using " + mine.word, 2], ["Answer · " + partner.q, 1]], { examples: ["Your question · " + mine.q, "Your answer to „" + partner.q + "“ · " + partner.a] }),
+        header("Sprechen Teil 2 · 6 points", "Ask and answer", "Ask one question on the topic using your card. Then answer the different question in step 2. Record only your own two lines."),
         theme.note ? h("p", { class: "small muted" }, theme.note) : null,
         h("div", { class: "row" }, h("div", { class: "topic-card" }, h("span", { class: "label" }, `Thema: ${theme.thema}`), h("div", { class: "w" }, mine.word))),
         h(
@@ -349,7 +351,7 @@
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 1 · Ask a question with this word"),
           h("p", { class: "small muted" }, "Say it out loud. W-question (Was, Wann, Wo, Wie oft ...) or yes/no question (verb first)."),
-          h("div", { class: "row" }, h("button", { class: "primary", onclick: (e) => { e.currentTarget.disabled = true; add(firstReveal, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Sample: "), mine.q, " ", speakButton(mine.q)), h("div", { class: "small muted" }, mine.en)), rate()); step2(); } }, "Show sample question")),
+          h("div", { class: "row" }, h("button", { class: "primary", onclick: (e) => { e.currentTarget.disabled = true; add(firstReveal, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Sample: "), mine.q, " ", speakButton(mine.q)), h("div", { class: "small muted" }, mine.en)), rate()); } }, "Show sample question")),
           firstReveal
         ),
         stage,
@@ -361,7 +363,10 @@
   function followUp(){
     const reply=pick(["Das geht leider nicht.", "Wie bitte? Noch einmal, bitte.", "Tut mir leid, ich habe gerade keine Zeit.", "Entschuldigung, was genau?"]);
     const fallback=h("span",{role:"status"});
-    return h("div",{class:"stack-sm"},
+    return h("details",{class:"panel stack-sm"},
+      h("summary",null,"Optional · practise a follow-up after recording"),
+      h("p",null,"This extra reply is ungraded. Leave it out of your transcript."),
+      h("p",{lang:"de"},reply),
       h("button",{class:"ghost",onclick:async e=>{
         const b=e.currentTarget;
         b.disabled=true;
@@ -392,7 +397,7 @@
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.coach.practice([["Make a polite request · " + mine.label, 2], ["React to " + partner.request, 1]]),
+        window.A1.coach.practice([["Make a polite request · " + mine.label, 2], ["React to " + partner.request, 1]], { examples: ["Your request · " + mine.request, "Your reaction to „" + partner.request + "“ · " + partner.response] }),
         header("Sprechen Teil 3 · 6 points", "Make a request", "You get a picture card. Ask your partner for something, or to do something, politely. Then react to your partner's request. \"Können Sie bitte ...?\" or \"Ich hätte gern ...\" works for almost every card."),
         h(
           "div",
@@ -400,18 +405,19 @@
           h("span", { class: "label" }, "Step 1 · Your card: make a request"),
           h("div", { class: "row" }, h("div", { class: "emoji-card", role: "img", "aria-label": "picture card" }, mine.icon), h("div", { class: "stack-sm" }, h("button", { class: "ghost", onclick: () => (wordHint.hidden = false) }, "Show the word"), wordHint)),
           h("div", { class: "row" }, h("button", { class: "primary", onclick: (e) => { e.currentTarget.disabled = true; add(reveal1, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Sample: "), mine.request, " ", speakButton(mine.request)), mine.alt ? h("div", null, h("b", null, "du-form: "), mine.alt) : null, h("div", { class: "small muted" }, `${mine.label} · ${mine.en}`)), rate()); } }, "Show sample request")),
-          followUp(),
           reveal1
         ),
         h(
           "div",
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 2 · Your partner asks you"),
+          h("p", {lang:"de"}, partner.request),
           h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.request, { voice: "m" }) }, "▶ Hear the request"), null),
-          h("p", { class: "small muted" }, pick(["Agree and ask a follow-up question.", "Politely refuse and explain why.", "Ask for clarification, then answer."])),
+          h("p", { class: "small muted" }, "Answer this new request. You can agree, politely refuse or ask for clarification."),
           h("div", { class: "row" }, h("button", { onclick: (e) => { e.currentTarget.disabled = true; add(reveal2, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Request: "), partner.request), h("div", null, h("b", null, "Reaction: "), partner.response), h("div", { class: "small muted" }, "Saying no is fine too: Nein, tut mir leid, ich habe leider keinen ...")), rate()); } }, "Show sample reaction")),
           reveal2
         ),
+        followUp(),
         h("div", { class: "row" }, h("button", { onclick: () => renderTeil3(main) }, "New cards"))
       )
     );

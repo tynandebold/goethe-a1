@@ -352,7 +352,7 @@ window.A1_EXAM_SS = {
         { word: "Sport", q: "Machst du jeden Tag Sport?", a: "Nein, aber ich gehe dreimal pro Woche joggen.", en: "Do you exercise every day? / No, but I go jogging three times a week." },
         { word: "Apotheke", q: "Wo ist hier die nächste Apotheke?", a: "Die Apotheke ist gleich hier um die Ecke.", en: "Where is the nearest pharmacy here? / The pharmacy is right around the corner." },
         { word: "Schlaf", q: "Wie viele Stunden schläfst du in der Nacht?", a: "Ich schlafe ungefähr sieben Stunden.", en: "How many hours do you sleep at night? / I sleep about seven hours." },
-        { word: "Gemüse", q: "Isst du viel Gemüse?", a: "Ja, ich esse jeden Tag Salat oder Gemüse.", en: "Do you eat a lot of vegetables? / Yes, I eat salad or vegetables every day." }
+        { word: "Gemüse", q: "Isst du jeden Tag Gemüse?", a: "Ja, ich esse jeden Tag Salat oder Gemüse.", en: "Do you eat vegetables every day? / Yes, I eat salad or vegetables every day." }
       ]
     }
   ],
@@ -365,7 +365,7 @@ window.A1_EXAM_SS = {
     { id: "sp3-05", icon: "📱", label: "Telefon", request: "Darf ich bitte Ihr Telefon benutzen?", alt: "Kann ich bitte mal dein Handy haben?", response: "Ja, kein Problem.", en: "May I please use your phone?" },
     { id: "sp3-06", icon: "🚪", label: "Tür", request: "Können Sie bitte die Tür zumachen?", alt: "Mach bitte die Tür zu!", response: "Ja, sofort.", en: "Could you please close the door?" },
     { id: "sp3-07", icon: "💡", label: "Licht", request: "Können Sie bitte das Licht anmachen?", alt: "Mach bitte das Licht an!", response: "Ja, gern.", en: "Could you please turn on the light?" },
-    { id: "sp3-08", icon: "🚕", label: "Taxi", request: "Können Sie mir bitte ein Taxi rufen?", alt: "Ruf mir bitte ein Taxi!", response: "Ja, natürlich. Wohin möchten Sie?", en: "Could you please call me a taxi?" },
+    { id: "sp3-08", icon: "🚕", label: "Taxi", request: "Können Sie mir bitte ein Taxi rufen?", alt: "Ruf mir bitte ein Taxi!", response: "Ja, natürlich. Wohin möchten Sie?", altResponse: "Ja, natürlich. Wohin möchtest du?", en: "Could you please call me a taxi?" },
     { id: "sp3-09", icon: "🍞", label: "Brot", request: "Können Sie mir bitte das Brot geben?", alt: "Gib mir bitte das Brot!", response: "Hier, bitte.", en: "Could you please pass me the bread?" },
     { id: "sp3-10", icon: "🍬", label: "Zucker", request: "Können Sie mir bitte den Zucker geben?", alt: "Gib mir bitte den Zucker!", response: "Ja, gern. Hier ist er.", en: "Could you please pass me the sugar?" },
     { id: "sp3-11", icon: "🕒", label: "Uhrzeit", request: "Können Sie mir bitte sagen, wie spät es ist?", alt: "Wie spät ist es, bitte?", response: "Es ist halb drei.", en: "Could you please tell me what time it is?" },
@@ -375,8 +375,8 @@ window.A1_EXAM_SS = {
     { id: "sp3-15", icon: "☂️", label: "Regenschirm", request: "Können Sie mir bitte Ihren Regenschirm leihen?", alt: "Leih mir bitte deinen Regenschirm!", response: "Ja, natürlich. Es regnet ja stark.", en: "Could you please lend me your umbrella?" },
     { id: "sp3-16", icon: "🎫", label: "Fahrkarte", request: "Ich möchte bitte eine Fahrkarte nach Hamburg.", alt: "Kannst du mir bitte eine Fahrkarte kaufen?", response: "Gern. Einfach oder hin und zurück?", en: "I would like a ticket to Hamburg, please." },
     { id: "sp3-17", icon: "👓", label: "Brille", request: "Können Sie mir bitte meine Brille geben?", alt: "Gib mir bitte meine Brille!", response: "Ja, hier ist sie.", en: "Could you please hand me my glasses?" },
-    { id: "sp3-18", icon: "🍵", label: "Tasse", request: "Können Sie mir bitte eine Tasse geben?", alt: "Gib mir bitte eine Tasse!", response: "Ja, gern. Möchten Sie Tee?", en: "Could you please give me a cup?" },
-    { id: "sp3-19", icon: "🍰", label: "Kuchen", request: "Kann ich bitte ein Stück Kuchen haben?", alt: "Gib mir bitte ein Stück Kuchen!", response: "Gern. Möchten Sie auch Sahne?", en: "Could I please have a piece of cake?" },
+    { id: "sp3-18", icon: "🍵", label: "Tasse", request: "Können Sie mir bitte eine Tasse geben?", alt: "Gib mir bitte eine Tasse!", response: "Ja, gern. Möchten Sie Tee?", altResponse: "Ja, gern. Möchtest du Tee?", en: "Could you please give me a cup?" },
+    { id: "sp3-19", icon: "🍰", label: "Kuchen", request: "Kann ich bitte ein Stück Kuchen haben?", alt: "Gib mir bitte ein Stück Kuchen!", response: "Gern. Möchten Sie auch Sahne?", altResponse: "Gern. Möchtest du auch Sahne?", en: "Could I please have a piece of cake?" },
     { id: "sp3-20", icon: "📰", label: "Zeitung", request: "Können Sie mir bitte die Zeitung geben?", alt: "Gib mir bitte die Zeitung!", response: "Ja, ich bin schon fertig.", en: "Could you please give me the newspaper?" },
     { id: "sp3-21", icon: "🔑", label: "Schlüssel", request: "Können Sie mir bitte den Schlüssel geben?", alt: "Gib mir bitte den Schlüssel!", response: "Hier, bitte.", en: "Could you please give me the key?" },
     { id: "sp3-22", icon: "📻", label: "Radio", request: "Können Sie bitte das Radio leiser machen?", alt: "Mach bitte das Radio leiser!", response: "Oh, Entschuldigung! Ja, natürlich.", en: "Could you please turn the radio down?" },

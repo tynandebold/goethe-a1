@@ -2917,7 +2917,7 @@ window.A1_EXAM_SS = {
         { word: "Sport", q: "Machst du jeden Tag Sport?", a: "Nein, aber ich gehe dreimal pro Woche joggen.", en: "Do you exercise every day? / No, but I go jogging three times a week." },
         { word: "Apotheke", q: "Wo ist hier die nächste Apotheke?", a: "Die Apotheke ist gleich hier um die Ecke.", en: "Where is the nearest pharmacy here? / The pharmacy is right around the corner." },
         { word: "Schlaf", q: "Wie viele Stunden schläfst du in der Nacht?", a: "Ich schlafe ungefähr sieben Stunden.", en: "How many hours do you sleep at night? / I sleep about seven hours." },
-        { word: "Gemüse", q: "Isst du viel Gemüse?", a: "Ja, ich esse jeden Tag Salat oder Gemüse.", en: "Do you eat a lot of vegetables? / Yes, I eat salad or vegetables every day." }
+        { word: "Gemüse", q: "Isst du jeden Tag Gemüse?", a: "Ja, ich esse jeden Tag Salat oder Gemüse.", en: "Do you eat vegetables every day? / Yes, I eat salad or vegetables every day." }
       ]
     }
   ],
@@ -2930,7 +2930,7 @@ window.A1_EXAM_SS = {
     { id: "sp3-05", icon: "📱", label: "Telefon", request: "Darf ich bitte Ihr Telefon benutzen?", alt: "Kann ich bitte mal dein Handy haben?", response: "Ja, kein Problem.", en: "May I please use your phone?" },
     { id: "sp3-06", icon: "🚪", label: "Tür", request: "Können Sie bitte die Tür zumachen?", alt: "Mach bitte die Tür zu!", response: "Ja, sofort.", en: "Could you please close the door?" },
     { id: "sp3-07", icon: "💡", label: "Licht", request: "Können Sie bitte das Licht anmachen?", alt: "Mach bitte das Licht an!", response: "Ja, gern.", en: "Could you please turn on the light?" },
-    { id: "sp3-08", icon: "🚕", label: "Taxi", request: "Können Sie mir bitte ein Taxi rufen?", alt: "Ruf mir bitte ein Taxi!", response: "Ja, natürlich. Wohin möchten Sie?", en: "Could you please call me a taxi?" },
+    { id: "sp3-08", icon: "🚕", label: "Taxi", request: "Können Sie mir bitte ein Taxi rufen?", alt: "Ruf mir bitte ein Taxi!", response: "Ja, natürlich. Wohin möchten Sie?", altResponse: "Ja, natürlich. Wohin möchtest du?", en: "Could you please call me a taxi?" },
     { id: "sp3-09", icon: "🍞", label: "Brot", request: "Können Sie mir bitte das Brot geben?", alt: "Gib mir bitte das Brot!", response: "Hier, bitte.", en: "Could you please pass me the bread?" },
     { id: "sp3-10", icon: "🍬", label: "Zucker", request: "Können Sie mir bitte den Zucker geben?", alt: "Gib mir bitte den Zucker!", response: "Ja, gern. Hier ist er.", en: "Could you please pass me the sugar?" },
     { id: "sp3-11", icon: "🕒", label: "Uhrzeit", request: "Können Sie mir bitte sagen, wie spät es ist?", alt: "Wie spät ist es, bitte?", response: "Es ist halb drei.", en: "Could you please tell me what time it is?" },
@@ -2940,8 +2940,8 @@ window.A1_EXAM_SS = {
     { id: "sp3-15", icon: "☂️", label: "Regenschirm", request: "Können Sie mir bitte Ihren Regenschirm leihen?", alt: "Leih mir bitte deinen Regenschirm!", response: "Ja, natürlich. Es regnet ja stark.", en: "Could you please lend me your umbrella?" },
     { id: "sp3-16", icon: "🎫", label: "Fahrkarte", request: "Ich möchte bitte eine Fahrkarte nach Hamburg.", alt: "Kannst du mir bitte eine Fahrkarte kaufen?", response: "Gern. Einfach oder hin und zurück?", en: "I would like a ticket to Hamburg, please." },
     { id: "sp3-17", icon: "👓", label: "Brille", request: "Können Sie mir bitte meine Brille geben?", alt: "Gib mir bitte meine Brille!", response: "Ja, hier ist sie.", en: "Could you please hand me my glasses?" },
-    { id: "sp3-18", icon: "🍵", label: "Tasse", request: "Können Sie mir bitte eine Tasse geben?", alt: "Gib mir bitte eine Tasse!", response: "Ja, gern. Möchten Sie Tee?", en: "Could you please give me a cup?" },
-    { id: "sp3-19", icon: "🍰", label: "Kuchen", request: "Kann ich bitte ein Stück Kuchen haben?", alt: "Gib mir bitte ein Stück Kuchen!", response: "Gern. Möchten Sie auch Sahne?", en: "Could I please have a piece of cake?" },
+    { id: "sp3-18", icon: "🍵", label: "Tasse", request: "Können Sie mir bitte eine Tasse geben?", alt: "Gib mir bitte eine Tasse!", response: "Ja, gern. Möchten Sie Tee?", altResponse: "Ja, gern. Möchtest du Tee?", en: "Could you please give me a cup?" },
+    { id: "sp3-19", icon: "🍰", label: "Kuchen", request: "Kann ich bitte ein Stück Kuchen haben?", alt: "Gib mir bitte ein Stück Kuchen!", response: "Gern. Möchten Sie auch Sahne?", altResponse: "Gern. Möchtest du auch Sahne?", en: "Could I please have a piece of cake?" },
     { id: "sp3-20", icon: "📰", label: "Zeitung", request: "Können Sie mir bitte die Zeitung geben?", alt: "Gib mir bitte die Zeitung!", response: "Ja, ich bin schon fertig.", en: "Could you please give me the newspaper?" },
     { id: "sp3-21", icon: "🔑", label: "Schlüssel", request: "Können Sie mir bitte den Schlüssel geben?", alt: "Gib mir bitte den Schlüssel!", response: "Hier, bitte.", en: "Could you please give me the key?" },
     { id: "sp3-22", icon: "📻", label: "Radio", request: "Können Sie bitte das Radio leiser machen?", alt: "Mach bitte das Radio leiser!", response: "Oh, Entschuldigung! Ja, natürlich.", en: "Could you please turn the radio down?" },
@@ -3826,10 +3826,25 @@ window.A1.recorder = function recorder() {
       h("p", { class: "doc" }, r.answer),
       r.rows.map(row => h("div", null, h("b", null, row.criterion + " · " + label(row)), h("p", null, row.reason))),
       r.corrections.map(c => h("div", null, h("s", null, c.original), " → ", h("b", null, c.better), note(c.why))),
-      h("b", null, "A1 example"), h("p", { class: "doc" }, r.example), h("b", null, "Try next"), r.next);
+      h("b", null, r.examples ? "A1 examples · your turns" : "A1 example"),
+      r.examples ? r.examples.map(line => h("p", { class: "doc" }, line)) : h("p", { class: "doc" }, r.example), h("b", null, "Try next"), r.next);
   }
 
-  function panel({ kind, task, rows, area, recorder, exam, update }) {
+  // Only compare an explicit letter sequence. A transcript can collapse spoken
+  // letters into a word, which tells us nothing about the sounds the learner used.
+  function spellingDifference(answer, target) {
+    if (!target) return "";
+    const groups = answer.normalize().match(/(?<![\p{L}-])(?:[a-zäöüß]\s*[-–]\s*){3,}[a-zäöüß](?![\p{L}-])/giu);
+    if (groups?.length !== 1) return "";
+    const letters = groups[0].toUpperCase().replace(/[-–\s]/g, "");
+    const expected = target.toUpperCase();
+    if (letters.length !== expected.length) return "";
+    const i = Array.from(expected).findIndex((c,k) => c !== letters[k]);
+    if (i < 0) return "";
+    return "Letter " + (i+1) + " in the transcript is " + letters[i] + ". " + target + " needs " + expected[i] + ".";
+  }
+
+  function panel({ kind, task, rows, area, recorder, exam, update, examples, spell }) {
     const spoken = kind === "speaking";
     const title = spoken ? "Sprechen" : "Schreiben";
     const prior = exam?.ai?.[kind];
@@ -3861,8 +3876,15 @@ window.A1.recorder = function recorder() {
     });
     again.hidden = !prior;
     if (spoken) add(stack, note("Use invented details. Audio goes to Cloudflare only when you send it. Type or correct the German transcript before grading. Pronunciation isn’t assessed."),
-      recorder ? upload : null, exam ? rows.map(([text], i) => note((i + 1) + ". " + text)) : null);
-    if (!area || exam) add(stack, h("label", { class: "field" }, spoken ? "Your words only · in task order" : "Submitted message", input));
+      recorder ? upload : null, rows.map(([text], i) => note(spell ? text : (i + 1) + ". " + text)));
+    const warning = h("p", {role:"status", class:"small", hidden:true});
+    function reviewSpelling() {
+      const problem = spellingDifference(input.value, spell);
+      warning.hidden = !problem;
+      warning.textContent = problem && problem + " Check the recording and correct any transcription error before grading.";
+    }
+    if (spell) input.addEventListener("input", reviewSpelling);
+    if (!area || exam) add(stack, h("label", { class: "field" }, spoken ? "Your words only · in task order" : "Submitted message", input), warning);
     add(stack, note("Check sends the prompt and answer via your Worker to Claude. Estimates and answers are saved locally and included in backups. Use fictional details."),
       h("div", { class: "row" }, check, again), status, output);
 
@@ -3885,6 +3907,7 @@ window.A1.recorder = function recorder() {
         });
         const result = await request("transcribe", { audio });
         input.value = result.text;
+        reviewSpelling();
         status.textContent = "Check the transcript. Remove partner speech and personal details before grading.";
       } catch (e) { status.textContent = e.message; }
       finally { busy(false); input.readOnly = false; }
@@ -3905,16 +3928,20 @@ window.A1.recorder = function recorder() {
         const result = cached || await request("grade", { kind, task, criteria, answer });
         if (!root.isConnected || (exam && !exam.review)) return;
         if (result.rows?.length !== rows.length) throw Error("Incomplete grading. Retry.");
+        const discrepancy = spellingDifference(answer, spell);
         const scored = rows.map(([criterion, max, unseen], i) => {
           if (cached) return cached.rows[i];
           const { credit, reason } = result.rows[i];
           const factor = { full: 1, partial: 0.5, none: 0 }[credit];
           if (!Number.isFinite(factor)) throw Error("Invalid score. Retry.");
+          if (discrepancy && criterion === "1b · Spell " + spell) {
+            return { criterion, max, points: Math.min(factor, 0.5) * max, reason: discrepancy + " Check what you actually said." };
+          }
           return { criterion, max, points: unseen ? 0 : max * factor, reason: unseen ? "Unseen at hand-in" : reason };
         });
         const sum = key => scored.reduce((n, row) => n + row[key], 0);
         const record = { at: Date.now(), signature, kind, answer, rows: scored, points: sum("points"), max: sum("max"),
-          corrections: result.corrections, example: result.example, next: result.next };
+          corrections: result.corrections, ...(examples ? {examples} : {example: result.example}), next: result.next };
         add(clear(output), previous ? h("details", null, h("summary", null, "Previous · " + label(previous)), feedback(previous)) : null, feedback(record));
         status.textContent = previous ? "Compared · " + label(previous) + " → " + label(record) : "Estimate only · self-score unchanged";
         if (cached) status.textContent += " · Reused saved feedback (no charge)";
@@ -3941,12 +3968,15 @@ window.A1.recorder = function recorder() {
     return panel({ kind: "writing", task: item.task, area, exam, update,
       rows: [...item.points.map(p => [p, 3]), [item.formal ? "Formal greeting, closing and Sie" : "Friendly greeting, closing and du", 1]] });
   }
-  function speaking(rows, recorder, exam, update) {
-    return panel({ kind: "speaking", task: "Respond to the German A1 prompts in order.", rows, recorder, exam, update });
+  function speaking(rows, recorder, exam, update, { examples, spell } = {}) {
+    const task = "Grade only the learner’s turns in order. Each partner question or request is a separate new prompt. " +
+      "Do not credit answering one's own question or continuing an earlier exchange. Accept short relevant replies and natural links to the topic without requiring the topic name. " +
+      "Compare spelled letters literally and flag possible transcription errors. Do not silently correct them.";
+    return panel({ kind: "speaking", task, rows, recorder, exam, update, examples, spell });
   }
-  function practice(rows) {
+  function practice(rows, options) {
     const recorder = window.A1.recorder();
-    return [recorder, speaking(rows, recorder)];
+    return [recorder, speaking(rows, recorder, null, null, options)];
   }
   window.A1.coach = { settings, writing, speaking, practice };
 })();
@@ -6045,7 +6075,7 @@ window.A1.recorder = function recorder() {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.coach.practice([["Introduce yourself · " + d.keywords.join(", "), 1], ["Spell a word", 1], ["Say a number", 1]]),
+        window.A1.coach.practice([["Introduce yourself · " + d.keywords.join(", "), 1], ["Spell a word", 1], ["Say a number", 1]], { examples: [d.sample, "M-I-L-L-E-R", "Meine Hausnummer ist zwölf."] }),
         header("Sprechen Teil 1 · 3 points", "Introduce yourself", "You get cards with seven keywords. Say one sentence for each. Then the examiner asks you to spell something and say a number. Be ready for a different spelling or number prompt."),
         h("div", { class: "grid-2" }, fields),
         h("div", { class: "panel stack-sm" }, h("div", { class: "row-between" }, h("span", { class: "label" }, "Your introduction"), speakButton(() => introText(profile) || d.sample)), out),
@@ -6089,6 +6119,7 @@ window.A1.recorder = function recorder() {
           "div",
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 2 · Your partner asks you"),
+          h("p", {lang:"de"}, partner.q),
           h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.q, { voice: "m" }) }, "▶ Hear the question"), null),
           h("p", { class: "small muted" }, "Answer out loud in a full sentence, then compare."),
           h("div", { class: "row" }, h("button", { onclick: (e) => { e.currentTarget.disabled = true; add(reveal, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Q: "), partner.q), h("div", null, h("b", null, "A: "), partner.a, " ", speakButton(partner.a)), h("div", { class: "small muted" }, partner.en)), rate()); } }, "Show sample answer")),
@@ -6106,6 +6137,7 @@ window.A1.recorder = function recorder() {
         h("button", { class: "ghost", onclick: (e) => { recordSkill("sprechen", false); markTask("sprechen"); e.currentTarget.parentElement.replaceWith(h("span", { class: "chip bad" }, "logged")); } }, "Not yet")
       );
 
+    step2();
     const firstReveal = h("div");
 
     add(clear(main), 
@@ -6113,8 +6145,8 @@ window.A1.recorder = function recorder() {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.coach.practice([["Ask about " + theme.thema + " using " + mine.word, 2], ["Answer · " + partner.q, 1]]),
-        header("Sprechen Teil 2 · 6 points", "Ask and answer", "You draw a card with a topic and a word. Ask your partner a question that uses the word. Then answer your partner's question. Short is fine; a correct question is what scores."),
+        window.A1.coach.practice([["Ask about " + theme.thema + " using " + mine.word, 2], ["Answer · " + partner.q, 1]], { examples: ["Your question · " + mine.q, "Your answer to „" + partner.q + "“ · " + partner.a] }),
+        header("Sprechen Teil 2 · 6 points", "Ask and answer", "Ask one question on the topic using your card. Then answer the different question in step 2. Record only your own two lines."),
         theme.note ? h("p", { class: "small muted" }, theme.note) : null,
         h("div", { class: "row" }, h("div", { class: "topic-card" }, h("span", { class: "label" }, `Thema: ${theme.thema}`), h("div", { class: "w" }, mine.word))),
         h(
@@ -6122,7 +6154,7 @@ window.A1.recorder = function recorder() {
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 1 · Ask a question with this word"),
           h("p", { class: "small muted" }, "Say it out loud. W-question (Was, Wann, Wo, Wie oft ...) or yes/no question (verb first)."),
-          h("div", { class: "row" }, h("button", { class: "primary", onclick: (e) => { e.currentTarget.disabled = true; add(firstReveal, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Sample: "), mine.q, " ", speakButton(mine.q)), h("div", { class: "small muted" }, mine.en)), rate()); step2(); } }, "Show sample question")),
+          h("div", { class: "row" }, h("button", { class: "primary", onclick: (e) => { e.currentTarget.disabled = true; add(firstReveal, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Sample: "), mine.q, " ", speakButton(mine.q)), h("div", { class: "small muted" }, mine.en)), rate()); } }, "Show sample question")),
           firstReveal
         ),
         stage,
@@ -6134,7 +6166,10 @@ window.A1.recorder = function recorder() {
   function followUp(){
     const reply=pick(["Das geht leider nicht.", "Wie bitte? Noch einmal, bitte.", "Tut mir leid, ich habe gerade keine Zeit.", "Entschuldigung, was genau?"]);
     const fallback=h("span",{role:"status"});
-    return h("div",{class:"stack-sm"},
+    return h("details",{class:"panel stack-sm"},
+      h("summary",null,"Optional · practise a follow-up after recording"),
+      h("p",null,"This extra reply is ungraded. Leave it out of your transcript."),
+      h("p",{lang:"de"},reply),
       h("button",{class:"ghost",onclick:async e=>{
         const b=e.currentTarget;
         b.disabled=true;
@@ -6165,7 +6200,7 @@ window.A1.recorder = function recorder() {
         "div",
         { class: "stack-lg" },
         h("button", { class: "quiet", style: { alignSelf: "flex-start" }, onclick: () => renderSprechen(main) }, "← Sprechen"),
-        window.A1.coach.practice([["Make a polite request · " + mine.label, 2], ["React to " + partner.request, 1]]),
+        window.A1.coach.practice([["Make a polite request · " + mine.label, 2], ["React to " + partner.request, 1]], { examples: ["Your request · " + mine.request, "Your reaction to „" + partner.request + "“ · " + partner.response] }),
         header("Sprechen Teil 3 · 6 points", "Make a request", "You get a picture card. Ask your partner for something, or to do something, politely. Then react to your partner's request. \"Können Sie bitte ...?\" or \"Ich hätte gern ...\" works for almost every card."),
         h(
           "div",
@@ -6173,18 +6208,19 @@ window.A1.recorder = function recorder() {
           h("span", { class: "label" }, "Step 1 · Your card: make a request"),
           h("div", { class: "row" }, h("div", { class: "emoji-card", role: "img", "aria-label": "picture card" }, mine.icon), h("div", { class: "stack-sm" }, h("button", { class: "ghost", onclick: () => (wordHint.hidden = false) }, "Show the word"), wordHint)),
           h("div", { class: "row" }, h("button", { class: "primary", onclick: (e) => { e.currentTarget.disabled = true; add(reveal1, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Sample: "), mine.request, " ", speakButton(mine.request)), mine.alt ? h("div", null, h("b", null, "du-form: "), mine.alt) : null, h("div", { class: "small muted" }, `${mine.label} · ${mine.en}`)), rate()); } }, "Show sample request")),
-          followUp(),
           reveal1
         ),
         h(
           "div",
           { class: "panel stack" },
           h("span", { class: "label" }, "Step 2 · Your partner asks you"),
+          h("p", {lang:"de"}, partner.request),
           h("div", { class: "row" }, h("button", { class: "primary", onclick: () => tts.speak(partner.request, { voice: "m" }) }, "▶ Hear the request"), null),
-          h("p", { class: "small muted" }, pick(["Agree and ask a follow-up question.", "Politely refuse and explain why.", "Ask for clarification, then answer."])),
+          h("p", { class: "small muted" }, "Answer this new request. You can agree, politely refuse or ask for clarification."),
           h("div", { class: "row" }, h("button", { onclick: (e) => { e.currentTarget.disabled = true; add(reveal2, h("div", { class: "feedback stack-sm" }, h("div", null, h("b", null, "Request: "), partner.request), h("div", null, h("b", null, "Reaction: "), partner.response), h("div", { class: "small muted" }, "Saying no is fine too: Nein, tut mir leid, ich habe leider keinen ...")), rate()); } }, "Show sample reaction")),
           reveal2
         ),
+        followUp(),
         h("div", { class: "row" }, h("button", { onclick: () => renderTeil3(main) }, "New cards"))
       )
     );
@@ -6566,7 +6602,13 @@ window.A1.recorder = function recorder() {
         note("First checks estimate the submitted exam. Retries count as practice. Original scores stay unchanged."),
         message.text.trim() ? window.A1.coach.writing(prompt, area, entry, update) : note("Blank message · 0/10"),
         entry.ratings.every(t=>typeof t.cue==="string") ? window.A1.coach.speaking(
-          entry.ratings.map((t,i)=>[t.title+" "+t.cue,t.max,i>=entry.shown]), recording, entry, update) : null);
+          entry.ratings.map((t,i)=>[t.title+" "+t.cue,t.max,i>=entry.shown]), recording, entry, update, { examples: entry.ratings.map((t,i) => {
+            let line=t.example;
+            if (i===0) line=window.A1_EXAM_SS.sprechen1.sample;
+            if (i===1) line=t.title.includes("Wohnort") ? "B-E-R-L-I-N" : t.title.includes("Straße") ? "P-A-R-K-W-E-G" : "M-I-L-L-E-R";
+            if (i===2) line=t.title.includes("Hausnummer") ? "Meine Hausnummer ist zwölf." : t.title.includes("Postleitzahl") ? "Meine Postleitzahl ist eins null eins eins fünf." : "Meine Telefonnummer ist null eins zwei drei vier fünf sechs sieben acht neun.";
+            return t.title + "\n" + line;
+          }) }) : null);
     }
     add(detail,entry.ratings?.map(t=>h("p",null,t.title," · ",t.points+"/"+t.max," · ",t.example)),
       button("Clear saved responses",()=>{
@@ -7145,42 +7187,56 @@ window.A1.recorder = function recorder() {
         },
         "ghost",
       );
+    const incoming = formal ? other.request : other.alt;
+    const number = {
+      Telefonnummer: "Meine Telefonnummer ist null eins zwei drei vier fünf sechs sieben acht neun.",
+      Hausnummer: "Meine Hausnummer ist zwölf.",
+      Postleitzahl: "Meine Postleitzahl ist eins null eins eins fünf.",
+    }[state.number];
+    const turns = [
+      ["1a · Introduce yourself · " + bank.sprechen1.keywords.join(", "), 1, bank.sprechen1.sample],
+      ["1b · Spell " + state.spell, 1, Array.from(state.spell, c => c === "ß" ? "ß" : c.toUpperCase()).join("-")],
+      ["1c · Say a fictional " + state.number, 1, number],
+      ["2a · Ask about " + theme.thema + " using „" + mine.word + "“ (" + register + ")", 2, mine.q],
+      ["2b · Answer your partner · " + partner.q, 1, partner.a],
+      ["3a · Make a polite request · " + request.label + " (" + register + ")", 2, formal ? request.request : request.alt],
+      ["3b · React to your partner · " + incoming, 1, formal ? other.response : other.altResponse || other.response],
+    ];
+    const heading = i => h("b", null, turns[i][0] + " · " + turns[i][1] + (turns[i][1] === 1 ? " point" : " points"));
     return [
-      small("Use " + register + " today. Speak before checking any sample. Twice a week, ask someone to change the questions."),
-      window.A1.coach.practice([
-        ["Introduce yourself · " + bank.sprechen1.keywords.join(", "), 1],
-        ["Spell " + state.spell, 1], ["Say a fictional " + state.number, 1],
-        ["Ask about " + theme.thema + " using " + mine.word + " (" + register + ")", 2],
-        ["Answer · " + partner.q, 1], ["Make a request · " + request.label + " (" + register + ")", 2],
-        ["React to " + (formal ? other.request : other.alt), 1],
-      ]),
+      small("Record your seven turns in order. Use " + register + " with your partner. Read the partner lines silently or play them before recording. Only say your own lines."),
+      window.A1.coach.practice(turns.map(([label, max]) => [label, max]), {
+        examples: turns.map(([label, , sample]) => label + "\n" + sample),
+        spell: state.spell,
+      }),
       panel(
         h("h2", null, "1 · Sich vorstellen"),
-        bank.sprechen1.keywords.join(" · "),
-        "Buchstabieren Sie bitte „" + state.spell + "“. Wie ist Ihre " + state.number + "?",
-        small("Use a made-up number for practice."),
+        heading(0), heading(1), heading(2),
+        h("p", {lang:"de"}, "Wie ist Ihre " + state.number + "?"),
+        small("Use invented details. Say each letter and each digit aloud."),
       ),
       panel(
         h("h2", null, "2 · " + theme.thema),
-        "Ask a question with „" + mine.word + "“. Then answer your partner.",
+        heading(3),
+        h("p", null, "Ask one question that fits the topic. Stop there. Your partner will ask you a different question."),
+        heading(4),
         hear("Hear question", partner.q),
+        h("p", null, "Give a short answer to the German question above. Your partner has a different card."),
       ),
       panel(
         h("h2", null, "3 · Eine Bitte"),
+        heading(5),
         h("div", { class: "emoji-card", role: "img", "aria-label": request.label }, request.icon),
-        "Make a request. Respond to your partner’s reply, then handle a new request.",
-        window.A1.practice.followUp(),
-        hear("Hear request", formal ? other.request : other.alt),
+        h("p", null, "Ask your partner for what you see or ask them to do something with it."),
+        heading(6),
+        hear("Hear request", incoming),
+        h("p", null, "Switch roles. Respond to this new request. You can agree, politely refuse or ask for clarification."),
       ),
-      h(
-        "details",
-        { class: "panel" },
+      h("details", { class: "panel stack-sm" },
         h("summary", null, "Compare after speaking"),
-        h("p", null, mine.q),
-        h("p", null, partner.q + " " + partner.a),
-        h("p", null, formal ? request.request : request.alt),
-        h("p", null, formal ? other.request + " " + other.response : other.alt + " Ja, gern."),
+        turns.map(([label, , sample]) => h("div", null, small(label), h("p", {lang:"de"}, sample))),
       ),
+      window.A1.practice.followUp(),
       notes(state, "One correction from your recording or partner"),
     ];
   }

@@ -334,7 +334,13 @@
         note("First checks estimate the submitted exam. Retries count as practice. Original scores stay unchanged."),
         message.text.trim() ? window.A1.coach.writing(prompt, area, entry, update) : note("Blank message · 0/10"),
         entry.ratings.every(t=>typeof t.cue==="string") ? window.A1.coach.speaking(
-          entry.ratings.map((t,i)=>[t.title+" "+t.cue,t.max,i>=entry.shown]), recording, entry, update) : null);
+          entry.ratings.map((t,i)=>[t.title+" "+t.cue,t.max,i>=entry.shown]), recording, entry, update, { examples: entry.ratings.map((t,i) => {
+            let line=t.example;
+            if (i===0) line=window.A1_EXAM_SS.sprechen1.sample;
+            if (i===1) line=t.title.includes("Wohnort") ? "B-E-R-L-I-N" : t.title.includes("Straße") ? "P-A-R-K-W-E-G" : "M-I-L-L-E-R";
+            if (i===2) line=t.title.includes("Hausnummer") ? "Meine Hausnummer ist zwölf." : t.title.includes("Postleitzahl") ? "Meine Postleitzahl ist eins null eins eins fünf." : "Meine Telefonnummer ist null eins zwei drei vier fünf sechs sieben acht neun.";
+            return t.title + "\n" + line;
+          }) }) : null);
     }
     add(detail,entry.ratings?.map(t=>h("p",null,t.title," · ",t.points+"/"+t.max," · ",t.example)),
       button("Clear saved responses",()=>{

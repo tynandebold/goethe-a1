@@ -226,6 +226,22 @@ try {
       assert.ok(await button("Saved: 10/10").isDisabled());
     }
     if (i === 4) {
+      const step = await day();
+      const partner = await page.evaluate(() => {
+        const s = A1.today().routine.sprechen;
+        const theme = A1_EXAM_SS.sprechen2.find(t=>t.thema===s.theme);
+        const card = A1_EXAM_SS.sprechen3.find(c=>c.id===s.cards[1]);
+        return [theme.cards.find(c=>c.word===s.words[1]).q, theme.formal ? card.request : card.alt];
+      });
+      assert.ok(step.routine.sprechen.spell);
+      for(const [i,label] of ["Hear question","Hear request"].entries()){
+        assert.ok((await page.locator("main").innerText()).includes(partner[i]));
+        await click(label);
+        await page.clock.runFor(500);
+        assert.equal(await page.evaluate(()=>said.at(-1)),partner[i]);
+      }
+      await fit();
+      await page.getByText("Optional · practise a follow-up after recording").click();
       await click("Hear partner’s reply");
       await page.clock.runFor(1200);
       assert.ok(await page.evaluate(() => said.length > 0));

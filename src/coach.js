@@ -98,10 +98,25 @@
       h("p", { class: "doc" }, r.answer),
       r.rows.map(row => h("div", null, h("b", null, row.criterion + " · " + label(row)), h("p", null, row.reason))),
       r.corrections.map(c => h("div", null, h("s", null, c.original), " → ", h("b", null, c.better), note(c.why))),
-      h("b", null, "A1 example"), h("p", { class: "doc" }, r.example), h("b", null, "Try next"), r.next);
+      h("b", null, r.examples ? "A1 examples · your turns" : "A1 example"),
+      r.examples ? r.examples.map(line => h("p", { class: "doc" }, line)) : h("p", { class: "doc" }, r.example), h("b", null, "Try next"), r.next);
   }
 
-  function panel({ kind, task, rows, area, recorder, exam, update }) {
+  // Only compare an explicit letter sequence. A transcript can collapse spoken
+  // letters into a word, which tells us nothing about the sounds the learner used.
+  function spellingDifference(answer, target) {
+    if (!target) return "";
+    const groups = answer.normalize().match(/(?<![\p{L}-])(?:[a-zäöüß]\s*[-–]\s*){3,}[a-zäöüß](?![\p{L}-])/giu);
+    if (groups?.length !== 1) return "";
+    const letters = groups[0].toUpperCase().replace(/[-–\s]/g, "");
+    const expected = target.toUpperCase();
+    if (letters.length !== expected.length) return "";
+    const i = Array.from(expected).findIndex((c,k) => c !== letters[k]);
+    if (i < 0) return "";
+    return "Letter " + (i+1) + " in the transcript is " + letters[i] + ". " + target + " needs " + expected[i] + ".";
+  }
+
+  function panel({ kind, task, rows, area, recorder, exam, update, examples, spell }) {
     const spoken = kind === "speaking";
     const title = spoken ? "Sprechen" : "Schreiben";
     const prior = exam?.ai?.[kind];
@@ -133,8 +148,15 @@
     });
     again.hidden = !prior;
     if (spoken) add(stack, note("Use invented details. Audio goes to Cloudflare only when you send it. Type or correct the German transcript before grading. Pronunciation isn’t assessed."),
-      recorder ? upload : null, exam ? rows.map(([text], i) => note((i + 1) + ". " + text)) : null);
-    if (!area || exam) add(stack, h("label", { class: "field" }, spoken ? "Your words only · in task order" : "Submitted message", input));
+      recorder ? upload : null, rows.map(([text], i) => note(spell ? text : (i + 1) + ". " + text)));
+    const warning = h("p", {role:"status", class:"small", hidden:true});
+    function reviewSpelling() {
+      const problem = spellingDifference(input.value, spell);
+      warning.hidden = !problem;
+      warning.textContent = problem && problem + " Check the recording and correct any transcription error before grading.";
+    }
+    if (spell) input.addEventListener("input", reviewSpelling);
+    if (!area || exam) add(stack, h("label", { class: "field" }, spoken ? "Your words only · in task order" : "Submitted message", input), warning);
     add(stack, note("Check sends the prompt and answer via your Worker to Claude. Estimates and answers are saved locally and included in backups. Use fictional details."),
       h("div", { class: "row" }, check, again), status, output);
 
@@ -157,6 +179,7 @@
         });
         const result = await request("transcribe", { audio });
         input.value = result.text;
+        reviewSpelling();
         status.textContent = "Check the transcript. Remove partner speech and personal details before grading.";
       } catch (e) { status.textContent = e.message; }
       finally { busy(false); input.readOnly = false; }
@@ -177,16 +200,20 @@
         const result = cached || await request("grade", { kind, task, criteria, answer });
         if (!root.isConnected || (exam && !exam.review)) return;
         if (result.rows?.length !== rows.length) throw Error("Incomplete grading. Retry.");
+        const discrepancy = spellingDifference(answer, spell);
         const scored = rows.map(([criterion, max, unseen], i) => {
           if (cached) return cached.rows[i];
           const { credit, reason } = result.rows[i];
           const factor = { full: 1, partial: 0.5, none: 0 }[credit];
           if (!Number.isFinite(factor)) throw Error("Invalid score. Retry.");
+          if (discrepancy && criterion === "1b · Spell " + spell) {
+            return { criterion, max, points: Math.min(factor, 0.5) * max, reason: discrepancy + " Check what you actually said." };
+          }
           return { criterion, max, points: unseen ? 0 : max * factor, reason: unseen ? "Unseen at hand-in" : reason };
         });
         const sum = key => scored.reduce((n, row) => n + row[key], 0);
         const record = { at: Date.now(), signature, kind, answer, rows: scored, points: sum("points"), max: sum("max"),
-          corrections: result.corrections, example: result.example, next: result.next };
+          corrections: result.corrections, ...(examples ? {examples} : {example: result.example}), next: result.next };
         add(clear(output), previous ? h("details", null, h("summary", null, "Previous · " + label(previous)), feedback(previous)) : null, feedback(record));
         status.textContent = previous ? "Compared · " + label(previous) + " → " + label(record) : "Estimate only · self-score unchanged";
         if (cached) status.textContent += " · Reused saved feedback (no charge)";
@@ -213,12 +240,15 @@
     return panel({ kind: "writing", task: item.task, area, exam, update,
       rows: [...item.points.map(p => [p, 3]), [item.formal ? "Formal greeting, closing and Sie" : "Friendly greeting, closing and du", 1]] });
   }
-  function speaking(rows, recorder, exam, update) {
-    return panel({ kind: "speaking", task: "Respond to the German A1 prompts in order.", rows, recorder, exam, update });
+  function speaking(rows, recorder, exam, update, { examples, spell } = {}) {
+    const task = "Grade only the learner’s turns in order. Each partner question or request is a separate new prompt. " +
+      "Do not credit answering one's own question or continuing an earlier exchange. Accept short relevant replies and natural links to the topic without requiring the topic name. " +
+      "Compare spelled letters literally and flag possible transcription errors. Do not silently correct them.";
+    return panel({ kind: "speaking", task, rows, recorder, exam, update, examples, spell });
   }
-  function practice(rows) {
+  function practice(rows, options) {
     const recorder = window.A1.recorder();
-    return [recorder, speaking(rows, recorder)];
+    return [recorder, speaking(rows, recorder, null, null, options)];
   }
   window.A1.coach = { settings, writing, speaking, practice };
 })();
