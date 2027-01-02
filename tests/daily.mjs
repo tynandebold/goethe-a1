@@ -121,9 +121,12 @@ try {
     assert.equal(await timer(), minutes[i] + ":00");
     await fit();
     if (i === 0) {
+      const first=(await day()).routine.vocab.queue[0];
       await click("Show German");
-      assert.match(await page.locator("main").innerText(), /der Name/);
+      assert.ok(await page.evaluate(id=>document.querySelector("main").innerText.includes(A1.vocab.germanFull(A1_VOCAB.find(w=>w.id===id))),first));
       await click("Again");
+      assert.equal((await day()).routine.vocab.queue[3],first);
+      const queued=(await day()).routine.vocab.queue;
       await page.clock.fastForward(30000);
       await click("Pause");
       const paused = await timer();
@@ -133,6 +136,18 @@ try {
       await page.reload();
       await enter(i);
       assert.equal(await timer(), paused);
+      assert.deepEqual((await day()).routine.vocab.queue,queued);
+      await page.evaluate(()=>{
+        const press=label=>Array.from(document.querySelectorAll("main button")).find(b=>b.textContent===label).click();
+        const s=A1.getState();
+        for(let i=0;i<16;i++){press("Show German");press("Recalled");}
+        if (s.newIntro.count!==15 || Object.keys(s.cards).length!==16) throw Error("Daily cap");
+        if (Object.values(s.cards).some(c=>c.pendingMiss)) throw Error("Unresolved retry");
+        const due=Object.values(s.cards).map(c=>c.due);
+        for(let i=0;i<25;i++){press("Show example");press("Next sentence");}
+        if(Object.values(s.cards).some((c,i)=>c.due!==due[i])) throw Error("Changed schedule");
+      });
+      await fit();
       await click("Finish early");
       await click("Undo completion");
       assert.equal((await day()).routine.vocab.done, false);
@@ -263,6 +278,21 @@ try {
   await page.locator("summary").filter({ hasText: "Previous study days" }).click();
   assert.match(await page.locator("main").innerText(), /5\/5/);
   assert.match(await page.locator("main").innerText(), /erst um acht/);
+  await page.evaluate(()=>{ A1.getState().settings.newPerDay=60; A1.save(); });
+  await enter(0);
+  const seenToday = await page.evaluate(()=>{
+    const ids=[];
+    for(let i=0;i<45;i++){
+      ids.push(A1.today().routine.vocab.queue[0]);
+      for(const label of ["Show German","Recalled"]) Array.from(document.querySelectorAll("main button")).find(b=>b.textContent===label).click();
+    }
+    return ids;
+  });
+  assert.equal(new Set(seenToday).size,45);
+  await page.clock.fastForward(300000);
+  assert.ok(await button("Show German").isDisabled());
+  await home();
+  console.log("PASS vocabulary refill beyond 40, shared daily limit, retries and timer lock");
   await enter(3);
   if ((await day()).routine.schreiben.form) await testForm();
   assert.notEqual(Boolean((await day()).routine.schreiben.form), Boolean(old.routine.schreiben.form));

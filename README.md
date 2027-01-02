@@ -4,7 +4,7 @@ Study app for the adult Goethe-Zertifikat A1, Start Deutsch 1. Plain HTML and Ja
 
 ## Today’s 35 minutes
 
-Heute opens with five blocks. Wortschatz (5 minutes) prioritizes missed words. Hören (8) and Lesen (7) add another set automatically after you answer every question in a set. They draw from all three parts and use the whole practice bank before repeating exercises within a block. Notes are optional. Schreiben (8) alternates a form plus a note with a standalone message. Sprechen (7) alternates informal and formal exchanges. Grammar, numbers, additional practice and the weekly mock are separate.
+Heute opens with five blocks. Wortschatz (5 minutes) mixes new words and reviews, then offers extra sentence practice when the queue is empty. Hören (8) and Lesen (7) add another set automatically after you answer every question in a set. They draw from all three parts and use the whole practice bank before repeating exercises within a block. Notes are optional. Schreiben (8) alternates a form plus a note with a standalone message. Sprechen (7) alternates informal and formal exchanges. Grammar, numbers, additional practice and the weekly mock are separate.
 
 Start any block. Use Pause or leave the block to save your remaining time. Resume from Heute. At zero the block is complete and stays open for review. Finish early and Undo completion are available. The next timer only starts when you choose it. Completion tracks time or manual check-off, independently of scores. Each local calendar day starts fresh. Previous study days shows the last seven sessions. Notes and drafts are stored in the same local backup as other progress.
 
@@ -13,6 +13,12 @@ Start any block. Use Pause or leave the block to save your remaining time. Resum
 [Set up the personal Cloudflare Worker](worker/README.md) to check writing and speaking in practice and after submitting a mock exam. Review German transcripts before grading. AI estimates never replace existing scores.
 
 There are 300 listening and 250 reading tasks in practice. Some use variations on a scenario with different details. The app spaces related items out and remembers exposure dates and counts locally. Practice targets 16 fresh tasks, three misses and one older success per 20 draws when available. It avoids correct items for seven days when alternatives exist. Mixed mocks prioritize unseen material. Multiple-choice and ad positions vary while resumed drafts keep their original order.
+
+## Vocabulary rotation
+
+The five-minute routine and the Wortschatz review share a daily limit. Seeing the German introduction counts once, even if you leave before the quick check. Each group of 20 distinct cards aims for eight new words, seven scheduled reviews, three unresolved misses and two mastered words due for review. The scheduler skips empty categories, rotates topics and favours Goethe matches. Choosing Again adds a short retry. Recalling a word clears its missed-word priority and keeps its lifetime mistake count.
+
+Wortschatz shows whole-deck coverage, including cards still unseen. The exam pace counts today through the day before the exam, takes account of introductions already made today and never changes the daily cap. The extra sentence round uses familiar words without changing their review dates. All progress stays in the existing browser storage and backup.
 
 ## Studying
 

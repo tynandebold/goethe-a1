@@ -58,7 +58,7 @@
 
     if (s.newIntro.day !== dayNumber()) s.newIntro = { day: dayNumber(), count: 0 };
 
-    return Math.max(0, s.settings.newPerDay - s.newIntro.count);
+    return Math.max(0, Math.floor(s.settings.newPerDay) - s.newIntro.count);
   }
 
   function counts(list) {
@@ -84,13 +84,25 @@
     return { due, fresh, learning, mastered, total: list.length };
   }
 
+  // Count an introduction once, even if the learner leaves before its quick check.
+  function introduce(word) {
+    if (cardState(word.id)) return true;
+    if (!newLeftToday()) return false;
+    const s = getState();
+    s.newIntro.count++;
+    s.cards[word.id] = { box: 1, due: dayNumber(), reps: 0, lapses: 0 };
+    save();
+    return true;
+  }
+
   function grade(word, g) {
     const s = getState();
-    const prev = s.cards[word.id];
-    const c = prev ? Object.assign({}, prev) : { box: 0, due: 0, reps: 0, lapses: 0 };
+    if (!introduce(word)) return;
+    const c = { ...s.cards[word.id] };
+    if (!c.reps) c.box = 0;
     const now = dayNumber();
 
-    if (!prev) s.newIntro.count += 1;
+    c.pendingMiss = g === "again";
 
     if (g === "again") {
       c.box = 1;
@@ -113,12 +125,66 @@
     save();
   }
 
-  function buildQueue() {
-    const list = ordered(vocab()).filter(inFilter);
-    const due = shuffle(list.filter((w) => isDue(w.id)));
-    const fresh = list.filter((w) => !cardState(w.id)).slice(0, newLeftToday());
+  // Cycle topics within each pool. Prefer Goethe matches within a topic,
+  // and use the oldest due dates first for reviews.
+  function byTopic(list) {
+    const topics = new Map();
+    for (const word of shuffle(list)) {
+      if (!topics.has(word.t)) topics.set(word.t, []);
+      topics.get(word.t).push(word);
+    }
+    const groups = [...topics.values()];
+    for (const group of groups) group.sort((a,b) =>
+      (cardState(a.id)?.due ?? 0) - (cardState(b.id)?.due ?? 0) ||
+      Number(Boolean(b.page)) - Number(Boolean(a.page)));
+    groups.sort((a,b) => Number(Boolean(b[0].page)) - Number(Boolean(a[0].page)));
+    const result = [];
+    while (result.length < list.length) {
+      for (const group of groups) if (group.length) result.push(group.shift());
+    }
+    return result;
+  }
 
-    return due.concat(fresh);
+  // Eight new, seven scheduled, three missed and two mastered per 20
+  // distinct cards when available. Skip empty pools without borrowing early.
+  const mix = [1,0,2,0,1,3,0,1,0,1,2,0,1,0,3,1,0,2,1,0];
+  function schedule(list, limit = Infinity) {
+    const pools = [[],[],[],[]];
+    for (const word of list) {
+      const c = cardState(word.id);
+      if (!c) pools[0].push(word);
+      else if (isDue(word.id)) {
+        // Old backups only recorded lifetime lapses. Box 1 indicates a recent reset.
+        const missed = c.pendingMiss ?? (c.box === 1 && c.lapses > 0);
+        pools[missed ? 2 : c.box >= 4 ? 3 : 1].push(word);
+      }
+    }
+    const queues = pools.map(byTopic);
+    queues[0].length = Math.min(queues[0].length, newLeftToday());
+    const result = [];
+    while (result.length < limit && queues.some(q => q.length)) {
+      for (const index of mix) {
+        const word = queues[index].shift();
+        if (word) result.push(word);
+        if (result.length === limit) break;
+      }
+    }
+    return result;
+  }
+
+  function pace() {
+    const { fresh, newLeft } = summary();
+    const days = window.A1.daysUntil(getState().settings.examDate);
+    const cap = Math.floor(getState().settings.newPerDay);
+    if (!fresh) return "You’ve encountered every card. Keep reviewing the ones that are due.";
+    if (days === null || days < 1) return fresh + " unseen · " + newLeft + " new words available today.";
+    const needed = Math.ceil(fresh / days);
+    const capacity = newLeft + (days - 1) * cap;
+    const target = Math.min(newLeft, Math.max(needed, fresh - (days - 1) * cap));
+    return "Covering the deck before your exam takes " + needed + " new words a day on average. " +
+      "Aim for " + target + " more today. " + (capacity < fresh
+        ? "At your current limit, " + (fresh - capacity) + " would remain unseen."
+        : "Your current limit allows full coverage.");
   }
 
   function germanFull(word) {
@@ -146,7 +212,7 @@
 
   function startReview(main) {
     // New words are taught first (intro card), then quizzed a few cards later.
-    const queue = buildQueue().map((word) => ({ word, repeats: 0, intro: !cardState(word.id), check: false }));
+    const queue = schedule(vocab().filter(inFilter)).map((word) => ({ word, repeats: 0, intro: !cardState(word.id), check: false }));
     const total = queue.length;
     const seen = new Set();
     let reviewed = 0;
@@ -201,6 +267,7 @@
       };
 
       if (entry.intro) {
+        introduce(entry.word);
         renderIntro(main, entry.word, info, () => {
           queue.splice(Math.min(queue.length, 3), 0, { word: entry.word, repeats: 0, intro: false, check: true });
           showNext();
@@ -379,7 +446,7 @@
     };
 
     const nextLabel = (g) => {
-      const box = cardState(word.id) ? cardState(word.id).box : 0;
+      const box = cardState(word.id)?.reps ? cardState(word.id).box : 0;
       const next = Math.min(6, box + (g === "easy" ? 2 : 1));
       const days = INTERVALS[next];
 
@@ -591,6 +658,7 @@
     const all = vocab();
     const list = all.filter(inFilter);
     const c = counts(list);
+    const deck = summary();
     const left = newLeftToday();
     const listWrap = h("div");
     const search = h("input", { id: "vocab-search", type: "text", placeholder: "Search German or English", "aria-label": "Search words" });
@@ -658,7 +726,7 @@
       max: "60",
       value: String(s.settings.newPerDay),
       onchange: (e) => {
-        s.settings.newPerDay = Math.max(0, Math.min(60, Number(e.target.value) || 0));
+        s.settings.newPerDay = Math.max(0, Math.min(60, Math.floor(Number(e.target.value) || 0)));
         save();
         renderHome(main);
       },
@@ -668,7 +736,14 @@
       h(
         "div",
         { class: "stack-lg" },
-        h("div", { class: "section-head" }, h("span", { class: "label" }, "Wortschatz · A1 study deck"), h("h1", null, "Learn the words the exam uses"), h("p", { class: "muted" }, "Spaced repetition: each word comes back just before you would forget it. Nouns start with an article check, because der, die, das and the plural are part of knowing the word."), colorKey(), rulesPanel()),
+        h("div", { class: "section-head" }, h("span", { class: "label" }, "Wortschatz · A1 study deck"), h("h1", null, "Learn the words the exam uses"), h("p", { class: "muted" }, "Mix new words with due reviews. Choose Again to retry a difficult word, or Good to leave it until its next review."), colorKey(), rulesPanel()),
+        h("section", { class:"panel stack-sm" },
+          h("h2", null, "Deck coverage"),
+          h("b", null, (all.length - deck.fresh) + " of " + all.length + " encountered"),
+          h("progress", { "aria-label":"Deck coverage", max:all.length, value:all.length - deck.fresh }),
+          h("p", null, deck.mastered + " mastered · " + deck.learning + " learning · " + deck.fresh + " unseen"),
+          h("p", {class:"muted"}, pace()),
+          h("p", {class:"small muted"}, "New words count toward the same daily limit here and in Heute. Reviews mix topics and favour Goethe matches.")),
         h("p",{class:"small muted"}, all.filter(w=>w.page).length+" cards matched to the ",
           h("a",{href:"https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf",target:"_blank",rel:"noopener"},"Goethe word list"),
           ". Use the topic filter to study them. Page references cover matched entries only."),
@@ -727,6 +802,6 @@
     return { ...c, newLeft: Math.min(newLeftToday(), c.fresh) };
   }
 
-  window.A1.vocab = { summary, grade, germanFull, startReview, renderHome, startArticleDrill, genderTip };
+  window.A1.vocab = { summary, pace, schedule, introduce, grade, germanFull, startReview, renderHome, startArticleDrill, genderTip };
   route("wortschatz", renderHome);
 })();

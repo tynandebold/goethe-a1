@@ -145,7 +145,12 @@ await test("vocab review", async () => {
     const art = page.locator(".card button", { hasText: /der$/ });
 
     if (await art.count()) {
-      await art.first().click();
+      const article = await page.evaluate(() => {
+        const name = document.querySelector(".card .word").lastChild.textContent;
+        const word = A1_VOCAB.find(w=>w.g && w.de===name);
+        return {m:"der",f:"die",n:"das",pl:"die"}[word.g];
+      });
+      await page.locator(".card button",{hasText:new RegExp(article+"$")}).click();
     } else {
       await page.locator("button.primary", { hasText: /Show/ }).click();
     }
@@ -159,7 +164,7 @@ await test("vocab review", async () => {
 
   // Wrong article: clear red result with what you picked and the right answer.
   const correctArt = await page.evaluate(() => {
-    const w = window.A1_VOCAB.find((x) => document.querySelector(".card .word").textContent.includes(x.de) && x.g);
+    const w = window.A1_VOCAB.find((x) => document.querySelector(".card .word").lastChild.textContent===x.de && x.g);
 
     return w ? { m: "der", f: "die", n: "das", pl: "die" }[w.g] : null;
   });

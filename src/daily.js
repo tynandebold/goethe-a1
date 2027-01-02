@@ -274,21 +274,63 @@
     return h("label", { class: "field" }, label, input);
   }
 
-  function recall(state) {
+  function recall(state, active) {
     const deck = window.A1_VOCAB;
     const cards = getState().cards;
-    const rank = (w) =>
-      cards[w.id]?.due <= dayNumber() ? (cards[w.id].lapses ? 0 : 1) : cards[w.id]?.lapses ? 2 : cards[w.id] ? 4 : 3;
-    state.queue ??= shuffle(deck)
-      .sort((a, b) => rank(a) - rank(b))
-      .slice(0, 40)
-      .map((w) => w.id);
+    const byId = new Map(deck.map(w => [w.id, w]));
+    state.queue ??= [];
     state.missed ??= [];
+    state.sentences ??= [];
     const card = h("div");
+    card.refresh = () => {
+      if (active() && !card.querySelector("button") && state.queue.length===0) show();
+      for (const button of card.querySelectorAll("button")) button.disabled = !active();
+    };
+    function next() {
+      if (!active()) return;
+      state.queue.shift();
+      show();
+      save();
+    }
     function show() {
-      const word = deck.find((w) => w.id === state.queue[0]);
+      // A saved queue may predate the scheduler or another review in this tab.
+      let left = vocab.summary().newLeft;
+      state.queue = state.queue.filter(id => byId.has(id) &&
+        (cards[id] ? cards[id].due <= dayNumber() : left-- > 0));
+      if (!state.queue.length && active()) {
+        state.queue = vocab.schedule(deck, 20).map(w => w.id);
+      }
+      const word = byId.get(state.queue[0]);
       if (!word) {
-        add(clear(card), panel("Set complete. Use the remaining time to say a sentence with each difficult word."));
+        if (!active()) {
+          add(clear(card), small("Resume the timer to continue recall."));
+          return;
+        }
+        // Keep practising without pulling scheduled cards forward or going over the cap.
+        if (!state.sentences.length) {
+          const known = deck.filter(w => cards[w.id]);
+          state.sentences = shuffle(known).sort((a,b) =>
+            (cards[a.id].lastSentence ?? -1) - (cards[b.id].lastSentence ?? -1) ||
+            cards[a.id].due - cards[b.id].due).map(w => w.id);
+        }
+        const extra = byId.get(state.sentences[0]);
+        if (!extra) {
+          add(clear(card), panel("New words are paused and there are no familiar words yet.",
+            small("Practise introducing yourself aloud, or change the new-word limit in Wortschatz.")));
+          return;
+        }
+        const example = h("div", {hidden:true, class:"stack"}, h("p", null, extra.ex),
+          window.A1.speakButton(extra.ex), btn("Next sentence", () => {
+            if (!active()) return;
+            cards[extra.id].lastSentence = dayNumber();
+            state.sentences.shift();
+            next();
+          }));
+        add(clear(card), panel(h("span", {class:"label"}, "Extra sentence practice"),
+          small("All available cards reviewed. This practice leaves review dates unchanged."),
+          h("h2", null, vocab.germanFull(extra)), h("p", null, extra.en),
+          small("Say a sentence using this word, then compare."),
+          btn("Show example", e => { e.currentTarget.hidden = true; example.hidden = false; }), example));
         return;
       }
       const answer = h(
@@ -306,16 +348,23 @@
         ),
       );
       function rate(grade) {
-        state.queue.shift();
+        if (!active()) return;
+        vocab.grade(word, grade);
         if (grade === "again") {
           if (!state.missed.includes(word.id)) state.missed.push(word.id);
-          state.queue.splice(3, 0, word.id);
+          // The current card is removed by next(). Leave three intervening cards.
+          const waiting = new Set(state.queue);
+          if (state.queue.length < 4) {
+            const remaining = deck.filter(w => !waiting.has(w.id));
+            const reserved = state.queue.filter(id => !cards[id]).length;
+            const available = vocab.summary().newLeft - reserved;
+            let fresh = 0;
+            state.queue.push(...vocab.schedule(remaining, 20)
+              .filter(w => cards[w.id] || ++fresh <= available).map(w => w.id));
+          }
+          state.queue.splice(4, 0, word.id);
         }
-        // Extra recall of an early or over-limit card should not advance its schedule.
-        if (cards[word.id] ? grade === "again" || cards[word.id].due <= dayNumber() : vocab.summary().newLeft)
-          vocab.grade(word, grade);
-        save();
-        show();
+        next();
       }
       add(
         clear(card),
@@ -324,6 +373,7 @@
           h("h2", null, word.en),
           small("Say the word with its article. Use it in a sentence."),
           btn("Show German", (e) => {
+            if (!active() || !vocab.introduce(word)) return;
             e.currentTarget.hidden = true;
             answer.hidden = false;
           }),

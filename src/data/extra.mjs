@@ -216,6 +216,9 @@ function listening(data, part, count) {
       if ((part===1 && j) || (part===3 && (j%2 || j===4))) {
         explanation="Listen for the detail in the question. The answer is “" + v[0] + "”.";
       }
+      if (part===1 && i===15 && j===1) explanation =
+        "„Über " + v[1] + "“ means via " + v[1] + ". The passenger stays on the train „bis " + v[0] +
+        "“ (until " + v[0] + "), where a friend will pick them up.";
       const item = {id:family+"-"+j, family, en:explanation};
       if (part===2) Object.assign(item,{place:prompt,script:text,statement:render(hint),answer:truth});
       else {

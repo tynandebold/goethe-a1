@@ -134,7 +134,7 @@
             return h("p",null,mode+" · first attempts on written tasks · "+scores.reduce((a,x)=>a+x.points,0)+"/"+scores.reduce((a,x)=>a+x.max,0)+" raw points");
           }),
           Object.entries(s.practice || {}).map(([title, r]) => h("p", null, title + " · " + r.points + "/" + r.max + " points in " + r.attempts + " attempts"))),
-        days !== null && days >= 0 ? h("p",{class:"panel"}, v.fresh + " new cards left · " + (s.settings.newPerDay ? "about " + Math.ceil(v.fresh / s.settings.newPerDay) + " study days at your current pace. " : "new cards paused. ") +
+        days !== null && days >= 0 ? h("p",{class:"panel"}, window.A1.vocab.pace() + " " +
           (days > 14 ? "Use the A1-Modellsatz above for your first timed check." : days > 7 ? "Use the first official practice set this week." : "Use your last fresh set under time, then review missed items.")) : null
       )
     );

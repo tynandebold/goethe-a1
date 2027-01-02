@@ -174,7 +174,18 @@ try {
   assert.equal(await page.locator("audio[preload=none]").count(),3);
   assert.equal(await page.locator("a[href$='.pdf']").count(),3);
   await page.selectOption("#section-picker","wortschatz");
+  await page.getByText("1 of 777 encountered", {exact:true}).waitFor();
+  assert.match(await page.locator("main").innerText(),/0 mastered · 1 learning · 776 unseen/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const destination=await page.evaluate(()=>{
+    const x=A1_EXAM_HL.hoeren1.find(w=>w.id==="x-h1-15-1");
+    return [x.options[x.answer],x.en];
+  });
+  assert.equal(destination[0],"Bremen");
+  assert.match(destination[1],/via Dresden.*until Bremen/);
   await page.selectOption("#vocab-topic","official");
+  await page.getByText("1 of 777 encountered", {exact:true}).waitFor();
+  console.log("PASS whole-deck coverage, legacy card, mobile layout and Dresden/Bremen listening explanation");
   assert.equal(await page.locator(".list-row").count(),probe.mapped);
   await page.selectOption("#section-picker","pruefung");
   await page.locator(".coach input[type=url]").fill("https://coach.example.workers.dev/");
